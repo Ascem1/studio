@@ -58,6 +58,8 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draftBody, setDraftBody] = useState('')
   const [saveState, setSaveState] = useState<SaveState>('idle')
+  const [serverStatus, setServerStatus] = useState<'idle' | 'testing' | 'ok' | 'error'>('idle')
+  const [serverErrorDetail, setServerErrorDetail] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [mutatingStatus, setMutatingStatus] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -425,6 +427,60 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     await onSignOut()
   }, [flushIdea, onSignOut])
 
+  const handleTestServer = useCallback(async () => {
+    setServerStatus('testing')
+    setServerErrorDetail(null)
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+
+      const accessToken = session?.access_token
+      if (!accessToken) {
+        setServerErrorDetail('no session')
+        setServerStatus('error')
+        return
+      }
+
+      const response = await fetch('/api/health', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        let reason: string | undefined
+        try {
+          const errData = (await response.json()) as {
+            reason?: string
+            error?: string
+          }
+          reason = errData.reason ?? errData.error
+        } catch {
+          // Response body was not JSON.
+        }
+        setServerErrorDetail(
+          reason ? `${response.status} ${reason}` : `${response.status}`,
+        )
+        setServerStatus('error')
+        return
+      }
+
+      const data = (await response.json()) as { ok?: boolean; reason?: string }
+      if (data.ok) {
+        setServerStatus('ok')
+      } else {
+        setServerErrorDetail(
+          data.reason ? `${response.status} ${data.reason}` : `${response.status}`,
+        )
+        setServerStatus('error')
+      }
+    } catch {
+      setServerErrorDetail('request failed')
+      setServerStatus('error')
+    }
+  }, [])
+
   const visibleIdeas = useMemo(
     () => ideas.filter((item) => item.status === activeTab),
     [ideas, activeTab],
@@ -451,13 +507,35 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
           <h1 className="font-[Georgia,serif] text-2xl font-normal tracking-tight">
             {activeTab === 'inbox' ? 'Inbox' : 'Archived'}
           </h1>
-          <button
-            type="button"
-            onClick={handleSignOutClick}
-            className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
-          >
-            Sign out
-          </button>
+          <div className="flex items-baseline gap-4">
+            <div className="flex items-baseline gap-2">
+              <button
+                type="button"
+                onClick={handleTestServer}
+                disabled={serverStatus === 'testing'}
+                className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+              >
+                {serverStatus === 'testing' ? 'Testing...' : 'Test server'}
+              </button>
+              {serverStatus === 'ok' && (
+                <span className="text-xs text-[#57534E]">Server OK</span>
+              )}
+              {serverStatus === 'error' && (
+                <span className="text-xs text-red-700">
+                  {serverErrorDetail
+                    ? `Server error (${serverErrorDetail})`
+                    : 'Server error'}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOutClick}
+              className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 
