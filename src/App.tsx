@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { Inbox } from './components/Inbox'
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -115,24 +116,7 @@ function App() {
     )
   }
 
-  return (
-    <main className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-6 py-16">
-      <div className="mx-auto max-w-2xl">
-        <header className="flex items-baseline justify-between border-b border-[#E7E2D8] pb-6">
-          <h1 className="font-[Georgia,serif] text-3xl font-normal tracking-tight">
-            Inbox
-          </h1>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
-          >
-            Sign out
-          </button>
-        </header>
-      </div>
-    </main>
-  )
+  return <Inbox userId={session.user.id} onSignOut={handleSignOut} />
 }
 
 export default App
