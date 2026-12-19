@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { InstagramSection } from './InstagramSection'
 import { ArticleSection } from './ArticleSection'
 import { ExportBackup } from './ExportBackup'
+import { VoiceSettings } from './VoiceSettings'
 
 export type IdeaStatus = 'inbox' | 'archived'
 
@@ -1093,7 +1094,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
             Sign out
           </button>
         </div>
-      <div className="mx-auto mt-3 max-w-6xl"><ExportBackup /></div></header>
+      <div className="mx-auto mt-3 max-w-6xl"><ExportBackup /><VoiceSettings /></div></header>
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col md:flex-row">
         {/* Left column: list */}
