@@ -1,4 +1,4 @@
-import {
+﻿import {
   type ChangeEvent,
   type PointerEvent,
   useCallback,
@@ -125,7 +125,7 @@ export function InstagramEditor({
   const [accentColor, setAccentColor] = useState(() =>
     readStoredPreference(ACCENT_STORAGE_KEY, DEFAULT_ACCENT),
   )
-  const [observationNumber, setObservationNumber] = useState('001')
+  const [observationNumber] = useState('001')
   const [wordmark, setWordmark] = useState(() =>
     readStoredPreference(WORDMARK_STORAGE_KEY, ''),
   )
@@ -666,20 +666,6 @@ export function InstagramEditor({
                   {accentColor.toUpperCase()}
                 </span>
               </div>
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="block text-xs uppercase tracking-wider text-[#78716C]">
-                Observation no.
-              </span>
-              <input
-                type="text"
-                value={observationNumber}
-                onChange={(e) => setObservationNumber(e.target.value)}
-                placeholder="001"
-                maxLength={6}
-                className="w-full border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1.5 font-mono text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
-              />
             </label>
 
             <label className="block space-y-1.5">

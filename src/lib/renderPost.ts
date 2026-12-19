@@ -1,4 +1,4 @@
-export type TextAlign = 'left' | 'center'
+﻿export type TextAlign = 'left' | 'center'
 export type VerticalPosition = 'top' | 'middle' | 'bottom'
 
 export interface PostSettings {
@@ -415,8 +415,6 @@ export async function drawPost(
   ctx.fillStyle = MONO_COLOR
   ctx.textAlign = 'left'
   ctx.textBaseline = 'top'
-  const obsLabel = `OBSERVATION NO. ${formatObservationNumber(settings.observationNumber)}`
-  drawTrackedText(ctx, obsLabel, MARGIN, MARGIN, MONO_LETTER_SPACING, 'left')
 
   // f. Bottom-right wordmark (if non-empty)
   const wordmark = settings.wordmark.trim()

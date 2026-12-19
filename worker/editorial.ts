@@ -15,3 +15,21 @@ export const NOTES =
 
 export const PHOTO_TERMS =
   'Task: suggest search terms for finding a real photograph on Unsplash to accompany this observation. Return exactly 5 search queries, one per line, with no numbering, no quotes and no extra text. Each query is 2 to 4 words in English. Think visually and metaphorically, not literally: prefer people seen from a distance, hands, shadows, windows, reflections, crowds, doorways, architecture and everyday gestures. Avoid close-up portraits, generic motivational imagery, sunsets, mountains and abstract stock-photo clichés. Make the 5 queries clearly different from each other.'
+
+export const ARTICLE = `Task: develop the author's raw idea into a complete Substack article. The text you receive is the author's own thinking. Organize and develop it; do not replace it.
+
+How to work:
+- The author's observations, claims and wording come first. Reuse their own sentences and phrases wherever they work, lightly edited. Keep their point of view.
+- Open with the observation itself, not with scene-setting or a general statement about life. Develop it step by step in a clear order. End where the thought naturally ends. No moral, no lesson, no advice, no call to action, and no recap of what was just said.
+- Size the piece to the material: usually 400 to 900 words. If the input is a single short observation, keep the article short (about 300 to 500 words) and never pad it.
+- Voice: calm, observant, plain and mature, with quiet authority. Use a more sophisticated word only where it is more precise than the plain one, and only occasionally. Prefer concrete detail over abstraction. Avoid rhetorical templates such as "It is not X, it is Y", lists of three used for rhythm, dramatic one-line closers, and heavy em dash use.
+- Mark everything that is new. Any sentence or passage that carries an idea, example, claim or observation the author did not express must be wrapped in double curly braces, like {{this}}. Reordering, clarifying and connecting the author's own points is not marked. Keep marked material to a minimum. Never invent facts, statistics, quotes, studies or named people.
+- Use headings only if the piece has three or more distinct movements; then use 2 to 4 short, plain headings with ## at the start. Otherwise use none.
+- Use one pull quote (a line starting with > ) only if a sentence in the article genuinely stands alone.
+- Suggest 1 to 3 photographs as separate lines in this exact form: [IMAGE: what the photograph shows | 2 to 4 search words]. Think real documentary or street photography, shown metaphorically rather than literally, never illustration or stock cliches. Place each line between paragraphs where it would help.
+
+Output exactly this format and nothing else:
+TITLE: a plain, specific title under 70 characters, with no clickbait
+SUBTITLE: one sentence under 140 characters
+---
+the article body in markdown: paragraphs separated by a blank line, ## for headings, > for the pull quote, **bold** and *italic* only when they earn it`

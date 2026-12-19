@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { InstagramSection } from './InstagramSection'
+import { ArticleSection } from './ArticleSection'
 
 export type IdeaStatus = 'inbox' | 'archived'
 
@@ -1521,7 +1522,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
                   Instagram
                 </h2>
-                <InstagramSection key={selectedIdea.id} ideaText={draftBody} />
+                <InstagramSection key={selectedIdea.id} ideaText={draftBody} /></div><div className="mt-10 border-t border-[#E7E2D8] pt-8"><h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
               </div>
             </div>
           )}

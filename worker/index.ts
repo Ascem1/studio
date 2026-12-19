@@ -1,4 +1,5 @@
-import {
+﻿import {
+  ARTICLE,
   CORE_PRINCIPLES,
   FACEBOOK,
   FAITHFUL_EDIT,
@@ -7,13 +8,14 @@ import {
   POLISH,
 } from './editorial'
 
-type EditMode = 'faithful' | 'polish' | 'facebook' | 'notes'
+type EditMode = 'faithful' | 'polish' | 'facebook' | 'notes' | 'article'
 
 const TASK_PROMPTS: Record<EditMode, string> = {
   faithful: FAITHFUL_EDIT,
   polish: POLISH,
   facebook: FACEBOOK,
   notes: NOTES,
+  article: ARTICLE,
 }
 
 export interface Env {
@@ -28,7 +30,7 @@ export interface Env {
 }
 
 const MAX_EDIT_TEXT_LENGTH = 20000
-const LLM_TIMEOUT_MS = 25000
+const LLM_TIMEOUT_MS = 40000
 const LLM_RETRY_DELAYS_MS = [1500, 3000]
 const LLM_RETRYABLE_STATUSES = new Set([500, 502, 503, 504])
 
@@ -286,7 +288,8 @@ async function handleEdit(request: Request, env: Env): Promise<Response> {
     rawMode !== 'faithful' &&
     rawMode !== 'polish' &&
     rawMode !== 'facebook' &&
-    rawMode !== 'notes'
+    rawMode !== 'notes' &&
+    rawMode !== 'article'
   ) {
     return json({ error: 'invalid_request' }, 400)
   }
@@ -294,7 +297,7 @@ async function handleEdit(request: Request, env: Env): Promise<Response> {
 
   const taskPrompt = TASK_PROMPTS[mode]
   const systemPrompt = `${CORE_PRINCIPLES}\n\n${taskPrompt}`
-  const temperature = mode === 'polish' ? 0.7 : 0.3
+  const temperature = mode === 'polish' ? 0.7 : mode === 'article' ? 0.6 : 0.3
 
   const llmResult = await callLLM(env, systemPrompt, text, temperature)
   if (!llmResult.ok) {
