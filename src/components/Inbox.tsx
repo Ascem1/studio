@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { PhotoPicker } from './PhotoPicker'
 
 export type IdeaStatus = 'inbox' | 'archived'
 
@@ -1514,6 +1515,13 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                     )
                   })}
                 </div>
+              </div>
+
+              <div className="mt-10 border-t border-[#E7E2D8] pt-8">
+                <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
+                  Instagram
+                </h2>
+                <PhotoPicker key={selectedIdea.id} ideaText={draftBody} />
               </div>
             </div>
           )}

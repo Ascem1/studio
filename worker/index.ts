@@ -1,4 +1,11 @@
-import { CORE_PRINCIPLES, FACEBOOK, FAITHFUL_EDIT, NOTES, POLISH } from './editorial'
+import {
+  CORE_PRINCIPLES,
+  FACEBOOK,
+  FAITHFUL_EDIT,
+  NOTES,
+  PHOTO_TERMS,
+  POLISH,
+} from './editorial'
 
 type EditMode = 'faithful' | 'polish' | 'facebook' | 'notes'
 
@@ -17,6 +24,7 @@ export interface Env {
   LLM_MODEL: string
   SUPABASE_URL: string
   SUPABASE_PUBLISHABLE_KEY: string
+  UNSPLASH_ACCESS_KEY: string
 }
 
 const MAX_EDIT_TEXT_LENGTH = 20000
@@ -300,6 +308,209 @@ async function handleEdit(request: Request, env: Env): Promise<Response> {
   return json({ edited: llmResult.content })
 }
 
+interface UnsplashPhoto {
+  id: string
+  alt_description: string | null
+  urls: {
+    small: string
+    regular: string
+  }
+  user: {
+    name: string
+    links: {
+      html: string
+    }
+  }
+  links: {
+    html: string
+    download_location: string
+  }
+}
+
+interface UnsplashSearchResponse {
+  total_pages?: number
+  results?: UnsplashPhoto[]
+}
+
+const UNSPLASH_DOWNLOAD_PREFIX = 'https://api.unsplash.com/photos/'
+
+async function handlePhotoSearch(
+  request: Request,
+  env: Env,
+  url: URL,
+): Promise<Response> {
+  const authError = await requireAuth(request, env)
+  if (authError) return authError
+
+  const query = url.searchParams.get('q')?.trim() ?? ''
+  if (query.length === 0) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  const parsedPage = Number.parseInt(url.searchParams.get('page') ?? '1', 10)
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1
+
+  if (!env.UNSPLASH_ACCESS_KEY) {
+    return json({ error: 'photos_failed' }, 502)
+  }
+
+  const unsplashUrl = new URL('https://api.unsplash.com/search/photos')
+  unsplashUrl.searchParams.set('query', query)
+  unsplashUrl.searchParams.set('page', String(page))
+  unsplashUrl.searchParams.set('per_page', '12')
+  unsplashUrl.searchParams.set('orientation', 'portrait')
+  unsplashUrl.searchParams.set('content_filter', 'high')
+
+  let response: Response
+  try {
+    response = await fetch(unsplashUrl.toString(), {
+      headers: {
+        Authorization: `Client-ID ${env.UNSPLASH_ACCESS_KEY}`,
+        'Accept-Version': 'v1',
+      },
+    })
+  } catch {
+    return json({ error: 'photos_failed' }, 502)
+  }
+
+  if (response.status === 403 || response.status === 429) {
+    await response.body?.cancel().catch(() => {})
+    return json({ error: 'photo_quota' }, response.status)
+  }
+
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {})
+    return json({ error: 'photos_failed' }, 502)
+  }
+
+  const rateLimitRemaining = response.headers.get('X-Ratelimit-Remaining')
+
+  let data: UnsplashSearchResponse
+  try {
+    data = (await response.json()) as UnsplashSearchResponse
+  } catch {
+    return json({ error: 'photos_failed' }, 502)
+  }
+
+  const results = Array.isArray(data.results) ? data.results : []
+  const photos = results.map((photo) => ({
+    id: photo.id,
+    smallUrl: photo.urls?.small ?? '',
+    regularUrl: photo.urls?.regular ?? '',
+    altDescription: photo.alt_description ?? '',
+    photographerName: photo.user?.name ?? '',
+    photographerUrl: photo.user?.links?.html ?? '',
+    photoUrl: photo.links?.html ?? '',
+    downloadLocation: photo.links?.download_location ?? '',
+  }))
+
+  return json({
+    photos,
+    total_pages: typeof data.total_pages === 'number' ? data.total_pages : 0,
+    rate_limit_remaining: rateLimitRemaining,
+  })
+}
+
+async function handlePhotoTrack(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const authError = await requireAuth(request, env)
+  if (authError) return authError
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    !('downloadLocation' in body) ||
+    typeof (body as { downloadLocation: unknown }).downloadLocation !== 'string'
+  ) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  const downloadLocation = (body as { downloadLocation: string }).downloadLocation
+  if (!downloadLocation.startsWith(UNSPLASH_DOWNLOAD_PREFIX)) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  if (!env.UNSPLASH_ACCESS_KEY) {
+    return json({ error: 'photos_failed' }, 502)
+  }
+
+  let response: Response
+  try {
+    response = await fetch(downloadLocation, {
+      headers: {
+        Authorization: `Client-ID ${env.UNSPLASH_ACCESS_KEY}`,
+        'Accept-Version': 'v1',
+      },
+    })
+  } catch {
+    return json({ error: 'photos_failed' }, 502)
+  }
+
+  await response.body?.cancel().catch(() => {})
+
+  if (response.status === 403 || response.status === 429) {
+    return json({ error: 'photo_quota' }, response.status)
+  }
+
+  if (!response.ok) {
+    return json({ error: 'photos_failed' }, 502)
+  }
+
+  return json({ ok: true })
+}
+
+async function handlePhotoTerms(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const authError = await requireAuth(request, env)
+  if (authError) return authError
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    !('text' in body) ||
+    typeof (body as { text: unknown }).text !== 'string'
+  ) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  const text = (body as { text: string }).text
+  if (text.trim().length === 0 || text.length > MAX_EDIT_TEXT_LENGTH) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  const systemPrompt = `${CORE_PRINCIPLES}\n\n${PHOTO_TERMS}`
+  const llmResult = await callLLM(env, systemPrompt, text, 0.8)
+  if (!llmResult.ok) {
+    return llmResult.errorResponse
+  }
+
+  const terms = llmResult.content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .slice(0, 5)
+
+  return json({ terms })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -310,6 +521,18 @@ export default {
 
     if (request.method === 'POST' && url.pathname === '/api/edit') {
       return handleEdit(request, env)
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/photos/search') {
+      return handlePhotoSearch(request, env, url)
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/photos/track') {
+      return handlePhotoTrack(request, env)
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/photo-terms') {
+      return handlePhotoTerms(request, env)
     }
 
     return json({ error: 'not_found' }, 404)

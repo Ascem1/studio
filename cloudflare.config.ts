@@ -23,6 +23,7 @@ export default defineConfig({
       LLM_MODEL: bindings.secret(),
       SUPABASE_URL: bindings.secret(),
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
+      UNSPLASH_ACCESS_KEY: bindings.secret(),
     },
   }),
 })

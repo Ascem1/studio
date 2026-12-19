@@ -12,3 +12,6 @@ export const FACEBOOK =
 
 export const NOTES =
   "Task: format this text as a Substack Note, a short standalone text post. Keep the author's wording and meaning. If the text is long, shorten it only by removing whole sentences or paragraphs that are not needed, never by paraphrasing, and aim for roughly 1000 characters or fewer; keep the strongest self-contained observation. The first line must stand on its own because it is what readers see first. Use short paragraphs separated by a blank line. Do not add hashtags, emojis, calls to action, titles, or sign-offs. Output only the note text."
+
+export const PHOTO_TERMS =
+  'Task: suggest search terms for finding a real photograph on Unsplash to accompany this observation. Return exactly 5 search queries, one per line, with no numbering, no quotes and no extra text. Each query is 2 to 4 words in English. Think visually and metaphorically, not literally: prefer people seen from a distance, hands, shadows, windows, reflections, crowds, doorways, architecture and everyday gestures. Avoid close-up portraits, generic motivational imagery, sunsets, mountains and abstract stock-photo clichés. Make the 5 queries clearly different from each other.'
