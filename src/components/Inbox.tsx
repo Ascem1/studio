@@ -13,6 +13,17 @@ export interface Idea {
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+type OutputPlatform = 'facebook' | 'notes'
+
+interface OutputRow {
+  id: string
+  user_id: string
+  idea_id: string
+  platform: OutputPlatform
+  body: string
+  created_at: string
+  updated_at: string
+}
 
 interface InboxProps {
   userId: string
@@ -21,6 +32,55 @@ interface InboxProps {
 
 const AUTOSAVE_DELAY_MS = 800
 const RETRY_DELAY_MS = 2500
+const EDIT_TIMEOUT_MS = 110000
+const GENERATE_TIMEOUT_MS = 110000
+const COPIED_FEEDBACK_MS = 2000
+
+const OUTPUT_PLATFORMS: Array<{
+  platform: OutputPlatform
+  title: string
+}> = [
+  { platform: 'facebook', title: 'Facebook post' },
+  { platform: 'notes', title: 'Substack Note' },
+]
+
+function emptyOutputRecord<T>(value: T): Record<OutputPlatform, T> {
+  return { facebook: value, notes: value }
+}
+
+function getOutputKey(ideaId: string, platform: OutputPlatform): string {
+  return `${ideaId}:${platform}`
+}
+
+function getSaveStatusLabel(state: SaveState): string {
+  if (state === 'saving') return 'Saving...'
+  if (state === 'saved') return 'Saved'
+  if (state === 'error') return 'Not saved, retrying'
+  return ''
+}
+
+async function formatEditApiError(response: Response): Promise<string> {
+  let errBody: { error?: unknown; reason?: unknown } | null = null
+  try {
+    errBody = (await response.json()) as {
+      error?: unknown
+      reason?: unknown
+    }
+  } catch {
+    errBody = null
+  }
+  const errField = typeof errBody?.error === 'string' ? errBody.error : 'unknown'
+  const reasonField =
+    typeof errBody?.reason === 'string' ? errBody.reason : 'unknown'
+
+  if (errField === 'ai_busy') {
+    return 'The AI is overloaded right now. Your text is safe, try again in a minute.'
+  }
+  if (response.status === 429) {
+    return `Free AI limit reached, try again later (${response.status}: error=${errField}, reason=${reasonField})`
+  }
+  return `AI failed, your text is safe (${response.status}: error=${errField}, reason=${reasonField})`
+}
 
 function getIdeaTitle(body: string): string {
   const firstLine = body
@@ -58,12 +118,41 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draftBody, setDraftBody] = useState('')
   const [saveState, setSaveState] = useState<SaveState>('idle')
-  const [serverStatus, setServerStatus] = useState<'idle' | 'testing' | 'ok' | 'error'>('idle')
-  const [serverErrorDetail, setServerErrorDetail] = useState<string | null>(null)
+  const [editingMode, setEditingMode] = useState<'faithful' | 'polish' | null>(null)
+  const editing = editingMode !== null
+  const [editError, setEditError] = useState<string | null>(null)
+  const [editResult, setEditResult] = useState<{
+    original: string
+    edited: string
+    reading?: string
+  } | null>(null)
+  const [undoText, setUndoText] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [mutatingStatus, setMutatingStatus] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+
+  const [outputsBody, setOutputsBody] = useState<Record<OutputPlatform, string>>(
+    () => emptyOutputRecord(''),
+  )
+  const [outputExists, setOutputExists] = useState<
+    Record<OutputPlatform, boolean>
+  >(() => emptyOutputRecord(false))
+  const [outputSaveState, setOutputSaveState] = useState<
+    Record<OutputPlatform, SaveState>
+  >(() => emptyOutputRecord<SaveState>('idle'))
+  const [generatingOutput, setGeneratingOutput] = useState<
+    Record<OutputPlatform, boolean>
+  >(() => emptyOutputRecord(false))
+  const [outputError, setOutputError] = useState<
+    Record<OutputPlatform, string | null>
+  >(() => emptyOutputRecord<string | null>(null))
+  const [confirmingRegenerate, setConfirmingRegenerate] = useState<
+    Record<OutputPlatform, boolean>
+  >(() => emptyOutputRecord(false))
+  const [copiedPlatform, setCopiedPlatform] = useState<
+    Record<OutputPlatform, boolean>
+  >(() => emptyOutputRecord(false))
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -78,16 +167,42 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     ((ideaId: string, bodyToSave: string) => Promise<boolean>) | null
   >(null)
 
+  const outputAutosaveTimersRef = useRef<
+    Map<string, ReturnType<typeof setTimeout>>
+  >(new Map())
+  const outputRetryTimersRef = useRef<
+    Map<string, ReturnType<typeof setTimeout>>
+  >(new Map())
+  const copyTimersRef = useRef<
+    Map<OutputPlatform, ReturnType<typeof setTimeout>>
+  >(new Map())
+  const pendingOutputDraftsRef = useRef<Map<string, string>>(new Map())
+  const lastSavedOutputBodyRef = useRef<Map<string, string>>(new Map())
+  const saveOutputBodyRef = useRef<
+    | ((
+        ideaId: string,
+        platform: OutputPlatform,
+        bodyToSave: string,
+      ) => Promise<boolean>)
+    | null
+  >(null)
+
   useEffect(() => {
     selectedIdRef.current = selectedId
   }, [selectedId])
 
   useEffect(() => {
     isMountedRef.current = true
+    const outputAutosaveTimers = outputAutosaveTimersRef.current
+    const outputRetryTimers = outputRetryTimersRef.current
+    const copyTimers = copyTimersRef.current
     return () => {
       isMountedRef.current = false
       if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current)
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
+      for (const timer of outputAutosaveTimers.values()) clearTimeout(timer)
+      for (const timer of outputRetryTimers.values()) clearTimeout(timer)
+      for (const timer of copyTimers.values()) clearTimeout(timer)
     }
   }, [])
 
@@ -197,23 +312,178 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     saveIdeaBodyRef.current = saveIdeaBody
   }, [saveIdeaBody])
 
+  const resetOutputsState = useCallback(() => {
+    setOutputsBody(emptyOutputRecord(''))
+    setOutputExists(emptyOutputRecord(false))
+    setOutputSaveState(emptyOutputRecord<SaveState>('idle'))
+    setOutputError(emptyOutputRecord<string | null>(null))
+    setConfirmingRegenerate(emptyOutputRecord(false))
+    setCopiedPlatform(emptyOutputRecord(false))
+  }, [])
+
+  const clearOutputTimersForIdea = useCallback((ideaId: string) => {
+    for (const { platform } of OUTPUT_PLATFORMS) {
+      const key = getOutputKey(ideaId, platform)
+      const autosaveTimer = outputAutosaveTimersRef.current.get(key)
+      if (autosaveTimer) {
+        clearTimeout(autosaveTimer)
+        outputAutosaveTimersRef.current.delete(key)
+      }
+      const retryTimer = outputRetryTimersRef.current.get(key)
+      if (retryTimer) {
+        clearTimeout(retryTimer)
+        outputRetryTimersRef.current.delete(key)
+      }
+      pendingOutputDraftsRef.current.delete(key)
+      lastSavedOutputBodyRef.current.delete(key)
+    }
+  }, [])
+
+  const saveOutputBody = useCallback(
+    async (ideaId: string, platform: OutputPlatform, bodyToSave: string) => {
+      const key = getOutputKey(ideaId, platform)
+      const existingRetry = outputRetryTimersRef.current.get(key)
+      if (existingRetry) {
+        clearTimeout(existingRetry)
+        outputRetryTimersRef.current.delete(key)
+      }
+
+      if (isMountedRef.current && selectedIdRef.current === ideaId) {
+        setOutputSaveState((prev) => ({ ...prev, [platform]: 'saving' }))
+      }
+
+      const nowIso = new Date().toISOString()
+      const { error } = await supabase.from('outputs').upsert(
+        {
+          user_id: userId,
+          idea_id: ideaId,
+          platform,
+          body: bodyToSave,
+          updated_at: nowIso,
+        },
+        { onConflict: 'idea_id,platform' },
+      )
+
+      if (!isMountedRef.current) return false
+
+      if (error) {
+        if (selectedIdRef.current === ideaId) {
+          setOutputSaveState((prev) => ({ ...prev, [platform]: 'error' }))
+        }
+        const retryTimer = setTimeout(() => {
+          outputRetryTimersRef.current.delete(key)
+          const latestPending = pendingOutputDraftsRef.current.get(key)
+          if (latestPending !== undefined) {
+            void saveOutputBodyRef.current?.(ideaId, platform, latestPending)
+          }
+        }, RETRY_DELAY_MS)
+        outputRetryTimersRef.current.set(key, retryTimer)
+        return false
+      }
+
+      lastSavedOutputBodyRef.current.set(key, bodyToSave)
+      if (selectedIdRef.current === ideaId) {
+        setOutputExists((prev) => ({ ...prev, [platform]: true }))
+      }
+
+      const currentPending = pendingOutputDraftsRef.current.get(key)
+      if (currentPending === bodyToSave) {
+        pendingOutputDraftsRef.current.delete(key)
+        if (selectedIdRef.current === ideaId) {
+          setOutputSaveState((prev) => ({ ...prev, [platform]: 'saved' }))
+        }
+      }
+
+      return true
+    },
+    [userId],
+  )
+
+  useEffect(() => {
+    saveOutputBodyRef.current = saveOutputBody
+  }, [saveOutputBody])
+
   const flushIdea = useCallback(
-    async (ideaId: string | null) => {
-      if (!ideaId) return
+    async (ideaId: string | null): Promise<boolean> => {
+      if (!ideaId) return true
       if (autosaveTimerRef.current) {
         clearTimeout(autosaveTimerRef.current)
         autosaveTimerRef.current = null
       }
       const pending = pendingDraftsRef.current.get(ideaId)
-      if (pending === undefined) return
+      if (pending === undefined) return true
       if (lastSavedBodyRef.current.get(ideaId) === pending) {
         pendingDraftsRef.current.delete(ideaId)
-        return
+        return true
       }
-      await saveIdeaBody(ideaId, pending)
+      return await saveIdeaBody(ideaId, pending)
     },
     [saveIdeaBody],
   )
+
+  const flushOutputsForIdea = useCallback(
+    async (ideaId: string | null) => {
+      if (!ideaId) return
+      for (const { platform } of OUTPUT_PLATFORMS) {
+        const key = getOutputKey(ideaId, platform)
+        const autosaveTimer = outputAutosaveTimersRef.current.get(key)
+        if (autosaveTimer) {
+          clearTimeout(autosaveTimer)
+          outputAutosaveTimersRef.current.delete(key)
+        }
+        const pending = pendingOutputDraftsRef.current.get(key)
+        if (pending === undefined) continue
+        if (lastSavedOutputBodyRef.current.get(key) === pending) {
+          pendingOutputDraftsRef.current.delete(key)
+          continue
+        }
+        await saveOutputBody(ideaId, platform, pending)
+      }
+    },
+    [saveOutputBody],
+  )
+
+  const loadOutputsForIdea = useCallback(async (ideaId: string) => {
+    const { data, error } = await supabase
+      .from('outputs')
+      .select('id, user_id, idea_id, platform, body, created_at, updated_at')
+      .eq('idea_id', ideaId)
+
+    if (!isMountedRef.current || selectedIdRef.current !== ideaId) return
+
+    if (error) {
+      setOutputError({
+        facebook: `Could not load saved posts (${error.message})`,
+        notes: `Could not load saved posts (${error.message})`,
+      })
+      return
+    }
+
+    const nextBody = emptyOutputRecord('')
+    const nextExists = emptyOutputRecord(false)
+    const nextSaveState = emptyOutputRecord<SaveState>('idle')
+
+    for (const row of (data ?? []) as OutputRow[]) {
+      if (row.platform !== 'facebook' && row.platform !== 'notes') continue
+      const key = getOutputKey(ideaId, row.platform)
+      lastSavedOutputBodyRef.current.set(key, row.body)
+      nextBody[row.platform] = row.body
+      nextExists[row.platform] = true
+    }
+
+    for (const { platform } of OUTPUT_PLATFORMS) {
+      const key = getOutputKey(ideaId, platform)
+      const pending = pendingOutputDraftsRef.current.get(key)
+      if (pending !== undefined) {
+        nextBody[platform] = pending
+        nextSaveState[platform] = 'error'
+      }
+    }
+
+    setOutputsBody(nextBody)
+    setOutputExists(nextExists)
+    setOutputSaveState(nextSaveState)
+  }, [])
 
   const openIdea = useCallback(
     async (idea: Idea) => {
@@ -222,29 +492,41 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
       const previousId = selectedIdRef.current
       if (previousId) {
         void flushIdea(previousId)
+        void flushOutputsForIdea(previousId)
       }
 
       setActionError(null)
+      setEditError(null)
+      setEditResult(null)
+      setUndoText(null)
       setConfirmingDelete(false)
+      resetOutputsState()
       setSelectedId(idea.id)
 
       const unsaved = pendingDraftsRef.current.get(idea.id)
       const initialBody = unsaved !== undefined ? unsaved : idea.body
       setDraftBody(initialBody)
       setSaveState(unsaved !== undefined ? 'error' : 'idle')
+
+      void loadOutputsForIdea(idea.id)
     },
-    [flushIdea],
+    [flushIdea, flushOutputsForIdea, loadOutputsForIdea, resetOutputsState],
   )
 
   const handleBackToList = useCallback(() => {
     const currentId = selectedIdRef.current
     if (currentId) {
       void flushIdea(currentId)
+      void flushOutputsForIdea(currentId)
     }
     setConfirmingDelete(false)
+    setEditError(null)
+    setEditResult(null)
+    setUndoText(null)
+    resetOutputsState()
     setSelectedId(null)
     setSaveState('idle')
-  }, [flushIdea])
+  }, [flushIdea, flushOutputsForIdea, resetOutputsState])
 
   const handleTabChange = useCallback(
     (tab: IdeaStatus) => {
@@ -252,14 +534,19 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
       const currentId = selectedIdRef.current
       if (currentId) {
         void flushIdea(currentId)
+        void flushOutputsForIdea(currentId)
       }
       setActiveTab(tab)
       setSelectedId(null)
       setConfirmingDelete(false)
       setActionError(null)
+      setEditError(null)
+      setEditResult(null)
+      setUndoText(null)
+      resetOutputsState()
       setSaveState('idle')
     },
-    [activeTab, flushIdea],
+    [activeTab, flushIdea, flushOutputsForIdea, resetOutputsState],
   )
 
   const handleNewIdea = useCallback(async () => {
@@ -270,6 +557,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     const previousId = selectedIdRef.current
     if (previousId) {
       void flushIdea(previousId)
+      void flushOutputsForIdea(previousId)
     }
 
     const { data, error } = await supabase
@@ -296,6 +584,10 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     setIdeas((prev) => sortByNewestEdited([created, ...prev]))
     setActiveTab('inbox')
     setConfirmingDelete(false)
+    setEditError(null)
+    setEditResult(null)
+    setUndoText(null)
+    resetOutputsState()
     setSelectedId(created.id)
     setDraftBody('')
     setSaveState('idle')
@@ -303,9 +595,9 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     requestAnimationFrame(() => {
       textareaRef.current?.focus()
     })
-  }, [creating, flushIdea, userId])
+  }, [creating, flushIdea, flushOutputsForIdea, resetOutputsState, userId])
 
-  const handleBodyChange = useCallback(
+  const applyBodyChange = useCallback(
     (nextBody: string) => {
       const ideaId = selectedIdRef.current
       if (!ideaId) return
@@ -337,6 +629,14 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
       }, AUTOSAVE_DELAY_MS)
     },
     [saveIdeaBody],
+  )
+
+  const handleBodyChange = useCallback(
+    (nextBody: string) => {
+      setUndoText(null)
+      applyBodyChange(nextBody)
+    },
+    [applyBodyChange],
   )
 
   const handleEditorBlur = useCallback(() => {
@@ -388,9 +688,13 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
         ),
       )
       setSelectedId(null)
+      setEditError(null)
+      setEditResult(null)
+      setUndoText(null)
+      resetOutputsState()
       setSaveState('idle')
     },
-    [clearTimers, draftBody, mutatingStatus],
+    [clearTimers, draftBody, mutatingStatus, resetOutputsState],
   )
 
   const handleDeletePermanently = useCallback(async () => {
@@ -400,6 +704,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     setDeleting(true)
     setActionError(null)
     clearTimers()
+    clearOutputTimersForIdea(ideaId)
 
     const { error } = await supabase.from('ideas').delete().eq('id', ideaId)
 
@@ -415,71 +720,345 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     lastSavedBodyRef.current.delete(ideaId)
     setIdeas((prev) => prev.filter((item) => item.id !== ideaId))
     setConfirmingDelete(false)
+    setEditError(null)
+    setEditResult(null)
+    setUndoText(null)
+    resetOutputsState()
     setSelectedId(null)
     setSaveState('idle')
-  }, [clearTimers, deleting])
+  }, [clearOutputTimersForIdea, clearTimers, deleting, resetOutputsState])
 
   const handleSignOutClick = useCallback(async () => {
     const currentId = selectedIdRef.current
     if (currentId) {
       await flushIdea(currentId)
+      await flushOutputsForIdea(currentId)
     }
     await onSignOut()
-  }, [flushIdea, onSignOut])
+  }, [flushIdea, flushOutputsForIdea, onSignOut])
 
-  const handleTestServer = useCallback(async () => {
-    setServerStatus('testing')
-    setServerErrorDetail(null)
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
+  const handleEdit = useCallback(
+    async (mode: 'faithful' | 'polish') => {
+      const ideaId = selectedIdRef.current
+      if (!ideaId || editing) return
 
-      const accessToken = session?.access_token
-      if (!accessToken) {
-        setServerErrorDetail('no session')
-        setServerStatus('error')
-        return
-      }
+      const originalText = draftBody
+      if (originalText.trim().length === 0) return
 
-      const response = await fetch('/api/health', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
+      setEditingMode(mode)
+      setEditError(null)
+      setEditResult(null)
 
-      if (!response.ok) {
-        let reason: string | undefined
-        try {
-          const errData = (await response.json()) as {
-            reason?: string
-            error?: string
+      const controller = new AbortController()
+      let timeoutId: ReturnType<typeof setTimeout> | null = null
+
+      try {
+        await flushIdea(ideaId)
+        if (!isMountedRef.current || selectedIdRef.current !== ideaId) return
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+
+        const accessToken = session?.access_token
+        if (!accessToken) {
+          if (isMountedRef.current && selectedIdRef.current === ideaId) {
+            setEditError('AI failed, your text is safe (401: error=unauthorized, reason=missing_session)')
           }
-          reason = errData.reason ?? errData.error
-        } catch {
-          // Response body was not JSON.
+          return
         }
-        setServerErrorDetail(
-          reason ? `${response.status} ${reason}` : `${response.status}`,
-        )
-        setServerStatus('error')
+
+        timeoutId = setTimeout(() => controller.abort(), EDIT_TIMEOUT_MS)
+
+        const response = await fetch('/api/edit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ text: originalText, mode }),
+          signal: controller.signal,
+        })
+
+        if (!isMountedRef.current || selectedIdRef.current !== ideaId) return
+
+        if (!response.ok) {
+          setEditError(await formatEditApiError(response))
+          return
+        }
+
+        const data = (await response.json()) as {
+          edited?: unknown
+          reading?: unknown
+        }
+        if (
+          typeof data.edited !== 'string' ||
+          (mode === 'polish' && typeof data.reading !== 'string')
+        ) {
+          setEditError(
+            `AI failed, your text is safe (${response.status}: error=invalid_response, reason=schema_rejected)`,
+          )
+          return
+        }
+
+        setEditResult({
+          original: originalText,
+          edited: data.edited,
+          reading: typeof data.reading === 'string' ? data.reading : undefined,
+        })
+      } catch (err) {
+        if (isMountedRef.current && selectedIdRef.current === ideaId) {
+          const isTimeout =
+            controller.signal.aborted ||
+            (err instanceof Error && err.name === 'AbortError')
+          setEditError(
+            isTimeout
+              ? 'AI failed, your text is safe (timeout)'
+              : 'AI failed, your text is safe (network error)',
+          )
+        }
+      } finally {
+        if (timeoutId !== null) {
+          clearTimeout(timeoutId)
+        }
+        if (isMountedRef.current) {
+          setEditingMode(null)
+        }
+      }
+    },
+    [draftBody, editing, flushIdea],
+  )
+
+  const handleUseEdit = useCallback(() => {
+    if (!editResult) return
+    const previousBody = draftBody
+    applyBodyChange(editResult.edited)
+    setUndoText(previousBody)
+    setEditResult(null)
+    setEditError(null)
+  }, [applyBodyChange, draftBody, editResult])
+
+  const handleDiscardEdit = useCallback(() => {
+    setEditResult(null)
+  }, [])
+
+  const handleUndo = useCallback(() => {
+    if (undoText === null) return
+    applyBodyChange(undoText)
+    setUndoText(null)
+  }, [applyBodyChange, undoText])
+
+  const handleOutputChange = useCallback(
+    (platform: OutputPlatform, nextBody: string) => {
+      const ideaId = selectedIdRef.current
+      if (!ideaId) return
+
+      const key = getOutputKey(ideaId, platform)
+      setOutputsBody((prev) => ({ ...prev, [platform]: nextBody }))
+      pendingOutputDraftsRef.current.set(key, nextBody)
+      setOutputSaveState((prev) => ({ ...prev, [platform]: 'saving' }))
+
+      const existingTimer = outputAutosaveTimersRef.current.get(key)
+      if (existingTimer) {
+        clearTimeout(existingTimer)
+      }
+      const timer = setTimeout(() => {
+        outputAutosaveTimersRef.current.delete(key)
+        const latest = pendingOutputDraftsRef.current.get(key)
+        if (latest !== undefined) {
+          void saveOutputBody(ideaId, platform, latest)
+        }
+      }, AUTOSAVE_DELAY_MS)
+      outputAutosaveTimersRef.current.set(key, timer)
+    },
+    [saveOutputBody],
+  )
+
+  const handleOutputBlur = useCallback(
+    (platform: OutputPlatform) => {
+      const ideaId = selectedIdRef.current
+      if (!ideaId) return
+      const key = getOutputKey(ideaId, platform)
+      const existingTimer = outputAutosaveTimersRef.current.get(key)
+      if (existingTimer) {
+        clearTimeout(existingTimer)
+        outputAutosaveTimersRef.current.delete(key)
+      }
+      const pending = pendingOutputDraftsRef.current.get(key)
+      if (pending === undefined) return
+      if (lastSavedOutputBodyRef.current.get(key) === pending) {
+        pendingOutputDraftsRef.current.delete(key)
         return
       }
+      void saveOutputBody(ideaId, platform, pending)
+    },
+    [saveOutputBody],
+  )
 
-      const data = (await response.json()) as { ok?: boolean; reason?: string }
-      if (data.ok) {
-        setServerStatus('ok')
-      } else {
-        setServerErrorDetail(
-          data.reason ? `${response.status} ${data.reason}` : `${response.status}`,
+  const runGenerateOutput = useCallback(
+    async (platform: OutputPlatform) => {
+      const ideaId = selectedIdRef.current
+      if (!ideaId || generatingOutput[platform]) return
+
+      const sourceText = draftBody
+      if (sourceText.trim().length === 0) return
+
+      setConfirmingRegenerate((prev) => ({ ...prev, [platform]: false }))
+      setGeneratingOutput((prev) => ({ ...prev, [platform]: true }))
+      setOutputError((prev) => ({ ...prev, [platform]: null }))
+
+      const controller = new AbortController()
+      let timeoutId: ReturnType<typeof setTimeout> | null = null
+
+      try {
+        const ideaSaved = await flushIdea(ideaId)
+        if (!isMountedRef.current || selectedIdRef.current !== ideaId) return
+        if (!ideaSaved) {
+          setOutputError((prev) => ({
+            ...prev,
+            [platform]: 'Could not save your idea before generating.',
+          }))
+          return
+        }
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+
+        const accessToken = session?.access_token
+        if (!accessToken) {
+          if (isMountedRef.current && selectedIdRef.current === ideaId) {
+            setOutputError((prev) => ({
+              ...prev,
+              [platform]:
+                'AI failed, your text is safe (401: error=unauthorized, reason=missing_session)',
+            }))
+          }
+          return
+        }
+
+        timeoutId = setTimeout(() => controller.abort(), GENERATE_TIMEOUT_MS)
+
+        const response = await fetch('/api/edit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ text: sourceText, mode: platform }),
+          signal: controller.signal,
+        })
+
+        if (!isMountedRef.current || selectedIdRef.current !== ideaId) return
+
+        if (!response.ok) {
+          const message = await formatEditApiError(response)
+          setOutputError((prev) => ({ ...prev, [platform]: message }))
+          return
+        }
+
+        const data = (await response.json()) as { edited?: unknown }
+        if (typeof data.edited !== 'string' || data.edited.length === 0) {
+          setOutputError((prev) => ({
+            ...prev,
+            [platform]: `AI failed, your text is safe (${response.status}: error=invalid_response, reason=schema_rejected)`,
+          }))
+          return
+        }
+
+        const generatedText = data.edited
+        const nowIso = new Date().toISOString()
+        const { error: upsertError } = await supabase.from('outputs').upsert(
+          {
+            user_id: userId,
+            idea_id: ideaId,
+            platform,
+            body: generatedText,
+            updated_at: nowIso,
+          },
+          { onConflict: 'idea_id,platform' },
         )
-        setServerStatus('error')
+
+        if (!isMountedRef.current || selectedIdRef.current !== ideaId) return
+
+        if (upsertError) {
+          setOutputError((prev) => ({
+            ...prev,
+            [platform]: `AI failed, your text is safe (${upsertError.message})`,
+          }))
+          return
+        }
+
+        const key = getOutputKey(ideaId, platform)
+        const autosaveTimer = outputAutosaveTimersRef.current.get(key)
+        if (autosaveTimer) {
+          clearTimeout(autosaveTimer)
+          outputAutosaveTimersRef.current.delete(key)
+        }
+        const retryTimer = outputRetryTimersRef.current.get(key)
+        if (retryTimer) {
+          clearTimeout(retryTimer)
+          outputRetryTimersRef.current.delete(key)
+        }
+        pendingOutputDraftsRef.current.delete(key)
+        lastSavedOutputBodyRef.current.set(key, generatedText)
+
+        setOutputsBody((prev) => ({ ...prev, [platform]: generatedText }))
+        setOutputExists((prev) => ({ ...prev, [platform]: true }))
+        setOutputSaveState((prev) => ({ ...prev, [platform]: 'saved' }))
+      } catch (err) {
+        if (isMountedRef.current && selectedIdRef.current === ideaId) {
+          const isTimeout =
+            controller.signal.aborted ||
+            (err instanceof Error && err.name === 'AbortError')
+          setOutputError((prev) => ({
+            ...prev,
+            [platform]: isTimeout
+              ? 'AI failed, your text is safe (timeout)'
+              : 'AI failed, your text is safe (network error)',
+          }))
+        }
+      } finally {
+        if (timeoutId !== null) {
+          clearTimeout(timeoutId)
+        }
+        if (isMountedRef.current) {
+          setGeneratingOutput((prev) => ({ ...prev, [platform]: false }))
+        }
       }
-    } catch {
-      setServerErrorDetail('request failed')
-      setServerStatus('error')
-    }
-  }, [])
+    },
+    [draftBody, flushIdea, generatingOutput, userId],
+  )
+
+  const handleCopyOutput = useCallback(
+    async (platform: OutputPlatform) => {
+      const text = outputsBody[platform]
+      if (text.length === 0) return
+
+      try {
+        await navigator.clipboard.writeText(text)
+        if (!isMountedRef.current) return
+        setCopiedPlatform((prev) => ({ ...prev, [platform]: true }))
+        const existing = copyTimersRef.current.get(platform)
+        if (existing) clearTimeout(existing)
+        const timer = setTimeout(() => {
+          copyTimersRef.current.delete(platform)
+          if (isMountedRef.current) {
+            setCopiedPlatform((prev) => ({ ...prev, [platform]: false }))
+          }
+        }, COPIED_FEEDBACK_MS)
+        copyTimersRef.current.set(platform, timer)
+      } catch {
+        if (isMountedRef.current) {
+          setOutputError((prev) => ({
+            ...prev,
+            [platform]: 'Could not copy to clipboard.',
+          }))
+        }
+      }
+    },
+    [outputsBody],
+  )
 
   const visibleIdeas = useMemo(
     () => ideas.filter((item) => item.status === activeTab),
@@ -491,14 +1070,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     [ideas, selectedId],
   )
 
-  const saveStatusLabel =
-    saveState === 'saving'
-      ? 'Saving...'
-      : saveState === 'saved'
-        ? 'Saved'
-        : saveState === 'error'
-          ? 'Not saved, retrying'
-          : ''
+  const saveStatusLabel = getSaveStatusLabel(saveState)
 
   return (
     <main className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col">
@@ -507,35 +1079,13 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
           <h1 className="font-[Georgia,serif] text-2xl font-normal tracking-tight">
             {activeTab === 'inbox' ? 'Inbox' : 'Archived'}
           </h1>
-          <div className="flex items-baseline gap-4">
-            <div className="flex items-baseline gap-2">
-              <button
-                type="button"
-                onClick={handleTestServer}
-                disabled={serverStatus === 'testing'}
-                className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
-              >
-                {serverStatus === 'testing' ? 'Testing...' : 'Test server'}
-              </button>
-              {serverStatus === 'ok' && (
-                <span className="text-xs text-[#57534E]">Server OK</span>
-              )}
-              {serverStatus === 'error' && (
-                <span className="text-xs text-red-700">
-                  {serverErrorDetail
-                    ? `Server error (${serverErrorDetail})`
-                    : 'Server error'}
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleSignOutClick}
-              className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
-            >
-              Sign out
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSignOutClick}
+            className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
+          >
+            Sign out
+          </button>
         </div>
       </header>
 
@@ -662,6 +1212,45 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-5 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => handleEdit('faithful')}
+                    disabled={
+                      editing ||
+                      mutatingStatus ||
+                      deleting ||
+                      draftBody.trim().length === 0
+                    }
+                    className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                  >
+                    {editingMode === 'faithful' ? 'Editing...' : 'Faithful edit'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleEdit('polish')}
+                    disabled={
+                      editing ||
+                      mutatingStatus ||
+                      deleting ||
+                      draftBody.trim().length === 0
+                    }
+                    className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                  >
+                    {editingMode === 'polish' ? 'Editing...' : 'Polish'}
+                  </button>
+
+                  {undoText !== null && (
+                    <button
+                      type="button"
+                      onClick={handleUndo}
+                      disabled={editing || mutatingStatus || deleting}
+                      className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                    >
+                      Undo
+                    </button>
+                  )}
+
                   {selectedIdea.status === 'inbox' ? (
                     <button
                       type="button"
@@ -723,6 +1312,18 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 </p>
               )}
 
+              {editing && (
+                <p aria-live="polite" className="mt-4 text-xs text-[#78716C]">
+                  Retrying automatically if the AI is busy...
+                </p>
+              )}
+
+              {editError && (
+                <p role="alert" className="mt-4 text-sm text-[#991B1B]">
+                  {editError}
+                </p>
+              )}
+
               <textarea
                 ref={textareaRef}
                 aria-label="Idea text"
@@ -732,6 +1333,188 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 placeholder="Write your idea..."
                 className="mt-6 w-full flex-1 min-h-[60vh] resize-none bg-transparent font-[Georgia,serif] text-lg leading-relaxed text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none"
               />
+
+              {editResult && (
+                <div className="mt-8 border border-[#E7E2D8] bg-[#F5F1E9] p-5">
+                  {editResult.reading && (
+                    <p className="mb-4 text-sm text-[#57534E]">
+                      What I understood: {editResult.reading}
+                    </p>
+                  )}
+                  <div className="grid gap-6 md:grid-cols-2">
+                    <div>
+                      <div className="text-xs uppercase tracking-wider text-[#78716C]">
+                        Original
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap font-[Georgia,serif] text-base leading-relaxed text-[#57534E]">
+                        {editResult.original}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="text-xs uppercase tracking-wider text-[#78716C]">
+                        Edited
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap font-[Georgia,serif] text-base leading-relaxed text-[#1C1917]">
+                        {editResult.edited}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-5 flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={handleUseEdit}
+                      className="bg-[#1C1917] px-4 py-2 text-sm tracking-wide text-[#FAF7F2] hover:bg-[#292524] transition-colors cursor-pointer"
+                    >
+                      Use edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDiscardEdit}
+                      className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
+                    >
+                      Discard
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-10 border-t border-[#E7E2D8] pt-8">
+                <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
+                  Create
+                </h2>
+
+                <div className="mt-4 grid gap-6 md:grid-cols-2">
+                  {OUTPUT_PLATFORMS.map(({ platform, title }) => {
+                    const body = outputsBody[platform]
+                    const hasOutput = outputExists[platform] || body.length > 0
+                    const isGenerating = generatingOutput[platform]
+                    const isConfirming = confirmingRegenerate[platform]
+                    const statusLabel = getSaveStatusLabel(
+                      outputSaveState[platform],
+                    )
+                    const errorMsg = outputError[platform]
+                    const isCopied = copiedPlatform[platform]
+
+                    return (
+                      <div
+                        key={platform}
+                        className="flex flex-col border border-[#E7E2D8] bg-[#F5F1E9] p-5"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div className="flex items-baseline gap-3">
+                            <h3 className="font-[Georgia,serif] text-base font-normal text-[#1C1917]">
+                              {title}
+                            </h3>
+                            {statusLabel && (
+                              <span
+                                aria-live="polite"
+                                className={`text-xs ${
+                                  outputSaveState[platform] === 'error'
+                                    ? 'text-[#991B1B]'
+                                    : 'text-[#78716C]'
+                                }`}
+                              >
+                                {statusLabel}
+                              </span>
+                            )}
+                          </div>
+
+                          {!isConfirming ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (hasOutput) {
+                                  setConfirmingRegenerate((prev) => ({
+                                    ...prev,
+                                    [platform]: true,
+                                  }))
+                                } else {
+                                  void runGenerateOutput(platform)
+                                }
+                              }}
+                              disabled={
+                                isGenerating ||
+                                mutatingStatus ||
+                                deleting ||
+                                draftBody.trim().length === 0
+                              }
+                              className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                            >
+                              {hasOutput ? 'Regenerate' : 'Generate'}
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-3">
+                              <span className="text-xs text-[#57534E]">
+                                Overwrite existing?
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void runGenerateOutput(platform)}
+                                disabled={isGenerating}
+                                className="text-xs text-[#991B1B] hover:underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmingRegenerate((prev) => ({
+                                    ...prev,
+                                    [platform]: false,
+                                  }))
+                                }
+                                disabled={isGenerating}
+                                className="text-xs text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {isGenerating && (
+                          <p className="mt-2 text-xs text-[#78716C]">
+                            Retrying automatically if the AI is busy...
+                          </p>
+                        )}
+
+                        {errorMsg && (
+                          <p
+                            role="alert"
+                            className="mt-2 text-sm text-[#991B1B]"
+                          >
+                            {errorMsg}
+                          </p>
+                        )}
+
+                        <textarea
+                          aria-label={title}
+                          value={body}
+                          onChange={(e) =>
+                            handleOutputChange(platform, e.target.value)
+                          }
+                          onBlur={() => handleOutputBlur(platform)}
+                          rows={8}
+                          placeholder={`Your ${title} will appear here...`}
+                          className="mt-3 w-full flex-1 resize-y bg-transparent font-[Georgia,serif] text-base leading-relaxed text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none"
+                        />
+
+                        <div className="mt-3 flex items-center justify-between border-t border-[#E7E2D8] pt-3 text-xs text-[#78716C]">
+                          <span>{body.length} characters</span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyOutput(platform)}
+                            disabled={body.length === 0}
+                            className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                          >
+                            {isCopied ? 'Copied' : 'Copy'}
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
           )}
         </section>

@@ -18,6 +18,9 @@ export default defineConfig({
     env: {
       GEMINI_API_KEY: bindings.secret(),
       GEMINI_MODEL: bindings.secret(),
+      LLM_API_KEY: bindings.secret(),
+      LLM_BASE_URL: bindings.secret(),
+      LLM_MODEL: bindings.secret(),
       SUPABASE_URL: bindings.secret(),
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
     },
