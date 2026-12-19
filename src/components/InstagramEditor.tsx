@@ -21,6 +21,7 @@ interface InstagramEditorProps {
   ideaText: string
   selectedPhoto: PhotoResult | null
   onChangePhoto?: () => void
+  pushedText?: { id: number; text: string } | null
 }
 
 const ACCENT_STORAGE_KEY = 'studio.accent'
@@ -113,8 +114,14 @@ export function InstagramEditor({
   ideaText,
   selectedPhoto,
   onChangePhoto,
+  pushedText,
 }: InstagramEditorProps) {
   const [text, setText] = useState(ideaText)
+  const [seenPushId, setSeenPushId] = useState<number | null>(pushedText?.id ?? null)
+  if (pushedText && pushedText.id !== seenPushId) {
+    setSeenPushId(pushedText.id)
+    setText(pushedText.text)
+  }
   const [align, setAlign] = useState<TextAlign>('left')
   const [verticalPosition, setVerticalPosition] = useState<VerticalPosition>('bottom')
   const [fontSize, setFontSize] = useState(64)

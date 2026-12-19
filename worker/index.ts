@@ -1,6 +1,7 @@
 ﻿import {
   ARTICLE,
   CORE_PRINCIPLES,
+  MUSIC,
   FACEBOOK,
   FAITHFUL_EDIT,
   NOTES,
@@ -137,6 +138,18 @@ type CallLLMResult =
   | { ok: true; content: string }
   | { ok: false; errorResponse: Response }
 
+const NO_DASH_RULE =
+  '\n\nAbsolute rule for all output: never use the em dash character or the en dash character. Use a comma, a period, a colon or parentheses instead.'
+
+function removeDashes(text: string): string {
+  return text
+    .replace(/^[ \t]*[\u2014\u2013][ \t]*/gm, '')
+    .replace(/(\d)[ \t]*\u2013[ \t]*(\d)/g, '$1-$2')
+    .replace(/[ \t]*[\u2014\u2013][ \t]*/g, ', ')
+    .replace(/,[ \t]*([.,;:!?)])/g, '$1')
+    .replace(/,[ \t]+\n/g, ',\n')
+}
+
 async function callLLM(
   env: Env,
   system: string,
@@ -155,7 +168,7 @@ async function callLLM(
   const payload = JSON.stringify({
     model: env.LLM_MODEL,
     messages: [
-      { role: 'system', content: system },
+      { role: 'system', content: system + NO_DASH_RULE },
       { role: 'user', content: user },
     ],
     temperature,
@@ -184,7 +197,7 @@ async function callLLM(
     }
   }
 
-  return { ok: true, content }
+  return { ok: true, content: removeDashes(content) }
 }
 
 function parsePolishReply(rawText: string): { edited: string; reading: string } {
@@ -562,6 +575,164 @@ async function handlePhotoTerms(
   return json({ terms })
 }
 
+type SongStatus = 'verified' | 'title_only' | 'not_found' | 'unchecked'
+
+interface SongCandidate {
+  title: string
+  artist: string
+  why: string
+}
+
+function normalizeForMatch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\(.*?\)|\[.*?\]/g, ' ')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function looselyMatches(a: string, b: string): boolean {
+  if (!a || !b) return false
+  if (a === b) return true
+  const shorter = a.length <= b.length ? a : b
+  const longer = a.length <= b.length ? b : a
+  return shorter.length >= 4 && longer.includes(shorter)
+}
+
+function parseSongCandidates(raw: string): SongCandidate[] {
+  const seen = new Set<string>()
+  const result: SongCandidate[] = []
+  for (const line of raw.split(/\r?\n/)) {
+    const cleaned = line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '').trim()
+    const parts = cleaned
+      .split('|')
+      .map((part) => part.trim().replace(/^["']+|["']+$/g, ''))
+    if (parts.length < 2) continue
+    const title = parts[0]
+    const artist = parts[1]
+    const why = parts[2] ?? ''
+    if (!title || !artist) continue
+    const key = `${normalizeForMatch(title)}|${normalizeForMatch(artist)}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push({ title, artist, why })
+    if (result.length >= 10) break
+  }
+  return result
+}
+
+async function verifySong(candidate: SongCandidate): Promise<SongStatus> {
+  const wantedTitle = normalizeForMatch(candidate.title)
+  const wantedArtist = normalizeForMatch(candidate.artist)
+  if (!wantedTitle) return 'unchecked'
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 6000)
+  try {
+    const term = encodeURIComponent(`${candidate.title} ${candidate.artist}`)
+    const response = await fetch(
+      `https://itunes.apple.com/search?term=${term}&media=music&entity=song&limit=10`,
+      { signal: controller.signal },
+    )
+    if (!response.ok) return 'unchecked'
+
+    const data = (await response.json()) as {
+      results?: Array<{ trackName?: unknown; artistName?: unknown }>
+    }
+    if (!Array.isArray(data.results)) return 'unchecked'
+
+    let titleMatched = false
+    for (const item of data.results) {
+      const track =
+        typeof item.trackName === 'string' ? normalizeForMatch(item.trackName) : ''
+      const artist =
+        typeof item.artistName === 'string' ? normalizeForMatch(item.artistName) : ''
+      if (!looselyMatches(track, wantedTitle)) continue
+      if (looselyMatches(artist, wantedArtist)) return 'verified'
+      titleMatched = true
+    }
+    return titleMatched ? 'title_only' : 'not_found'
+  } catch {
+    return 'unchecked'
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function handleMusic(request: Request, env: Env): Promise<Response> {
+  const authError = await requireAuth(request, env)
+  if (authError) return authError
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    typeof (body as { text?: unknown }).text !== 'string'
+  ) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  const text = (body as { text: string }).text
+  if (text.trim().length === 0 || text.length > MAX_EDIT_TEXT_LENGTH) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  const rawAvoid = (body as { avoid?: unknown }).avoid
+  const avoid = Array.isArray(rawAvoid)
+    ? rawAvoid
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.slice(0, 120))
+        .slice(0, 24)
+    : []
+  const userMessage =
+    avoid.length > 0
+      ? `${text}\n\nAlready suggested, do not repeat these: ${avoid.join('; ')}`
+      : text
+
+  const llmResult = await callLLM(
+    env,
+    `${CORE_PRINCIPLES}\n\n${MUSIC}`,
+    userMessage,
+    0.8,
+  )
+  if (!llmResult.ok) {
+    return llmResult.errorResponse
+  }
+
+  const candidates = parseSongCandidates(llmResult.content)
+  if (candidates.length === 0) {
+    return json({ error: 'ai_failed', reason: 'no_songs' }, 502)
+  }
+
+  const statuses = await Promise.all(candidates.map((song) => verifySong(song)))
+  const order: Record<SongStatus, number> = {
+    verified: 0,
+    title_only: 1,
+    unchecked: 2,
+    not_found: 3,
+  }
+  const usable = candidates
+    .map((song, index) => ({ ...song, status: statuses[index] }))
+    .filter((song) => song.status !== 'not_found')
+    .sort((a, b) => order[a.status] - order[b.status])
+
+  if (usable.length === 0) {
+    return json({ error: 'ai_failed', reason: 'no_verified_songs' }, 502)
+  }
+
+  return json({ suggestions: usable.slice(0, 5) })
+}
+
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -584,6 +755,10 @@ export default {
 
     if (request.method === 'POST' && url.pathname === '/api/photos/track') {
       return handlePhotoTrack(request, env)
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/music') {
+      return handleMusic(request, env)
     }
 
     if (request.method === 'POST' && url.pathname === '/api/photo-terms') {

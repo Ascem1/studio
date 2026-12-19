@@ -33,3 +33,9 @@ TITLE: a plain, specific title under 70 characters, with no clickbait
 SUBTITLE: one sentence under 140 characters
 ---
 the article body in markdown: paragraphs separated by a blank line, ## for headings, > for the pull quote, **bold** and *italic* only when they earn it`
+
+export const MUSIC = `Task: suggest existing music to accompany this Instagram post. Return exactly 8 candidates, one per line, in this exact form: Title | Artist | Reason. The reason is one short sentence, under 16 words, about why the mood fits. No numbering, no quotes, no extra text.
+
+Taste and tone: calm, mature, reflective, cinematic and understated. Mostly instrumental: neoclassical and solo piano, strings, ambient, minimal, classical, soft jazz, quiet film scores. A vocal track is allowed only if it is sparse, slow and unobtrusive. Match the emotional weather of the text: wistful, curious, tense, tender or ironic. Avoid trending pop, anything upbeat or motivational, EDM, trap beats, epic trailer music and novelty songs.
+
+Only suggest real, well-known recordings that you are confident exist, using the real title and the real artist. For classical works give the piece and the composer or a well-known performer. Never invent a title and never guess. If you are not sure a track exists, leave it out. Make the 8 clearly different from each other, with different artists or composers.`

@@ -129,6 +129,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     reading?: string
   } | null>(null)
   const [undoText, setUndoText] = useState<string | null>(null)
+  const [pushedText, setPushedText] = useState<{ id: number; text: string } | null>(null)
   const [creating, setCreating] = useState(false)
   const [mutatingStatus, setMutatingStatus] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -835,6 +836,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
     if (!editResult) return
     const previousBody = draftBody
     applyBodyChange(editResult.edited)
+    setPushedText({ id: Date.now(), text: editResult.edited })
     setUndoText(previousBody)
     setEditResult(null)
     setEditError(null)
@@ -847,6 +849,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
   const handleUndo = useCallback(() => {
     if (undoText === null) return
     applyBodyChange(undoText)
+    setPushedText({ id: Date.now(), text: undoText })
     setUndoText(null)
   }, [applyBodyChange, undoText])
 
@@ -1522,7 +1525,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
                   Instagram
                 </h2>
-                <InstagramSection key={selectedIdea.id} ideaText={draftBody} /></div><div className="mt-10 border-t border-[#E7E2D8] pt-8"><h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
+                <InstagramSection key={selectedIdea.id} ideaText={draftBody} pushedText={pushedText} /></div><div className="mt-10 border-t border-[#E7E2D8] pt-8"><h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
               </div>
             </div>
           )}
