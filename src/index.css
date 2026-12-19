@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: #FAF7F2;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+@media (pointer: coarse) {
+  button, summary, select, textarea,
+  input:not([type="range"]):not([type="checkbox"]) { min-height: 44px; }
+  input:not([type="range"]):not([type="checkbox"]):not([type="color"]):not([class*="text-base"]):not([class*="text-lg"]):not([class*="text-xl"]),
+  textarea:not([class*="text-base"]):not([class*="text-lg"]):not([class*="text-xl"]),
+  select { font-size: 16px; }
+}

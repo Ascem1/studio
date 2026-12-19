@@ -100,6 +100,23 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
+  const file = new File([blob], filename, { type: 'image/png' })
+  const canShareFiles =
+    typeof navigator.canShare === 'function' &&
+    typeof navigator.share === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    navigator.canShare({ files: [file] })
+  if (!canShareFiles) {
+    triggerDownloadOnly(blob, filename)
+    return
+  }
+  navigator.share({ files: [file] }).catch((err: unknown) => {
+    if (err instanceof DOMException && err.name === 'AbortError') return
+    triggerDownloadOnly(blob, filename)
+  })
+}
+
+function triggerDownloadOnly(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -698,7 +715,7 @@ export function InstagramEditor({
               disabled={exporting || loadingPhoto}
               className="bg-[#1C1917] px-5 py-2.5 text-sm tracking-wide text-[#FAF7F2] hover:bg-[#292524] disabled:opacity-50 transition-colors cursor-pointer"
             >
-              {exporting ? 'Exporting PNG...' : 'Download PNG'}
+              {exporting ? 'Exporting PNG...' : 'Save or share PNG'}
             </button>
 
             {exportError && (

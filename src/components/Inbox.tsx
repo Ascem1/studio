@@ -1080,7 +1080,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
   const saveStatusLabel = getSaveStatusLabel(saveState)
 
   return (
-    <main className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col">
+    <main className="min-h-dvh bg-[#FAF7F2] text-[#1C1917] flex flex-col">
       <header className="border-b border-[#E7E2D8] px-6 py-5 md:px-10">
         <div className="mx-auto flex max-w-6xl items-baseline justify-between">
           <h1 className="font-[Georgia,serif] text-2xl font-normal tracking-tight">
@@ -1533,6 +1533,16 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
           )}
         </section>
       </div>
+    {!selectedIdea ? (
+        <button
+          type="button"
+          onClick={handleNewIdea}
+          disabled={creating}
+          className="fixed right-5 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-20 cursor-pointer rounded-full bg-[#1C1917] px-6 py-4 text-base text-[#FAF7F2] shadow-lg disabled:opacity-50 md:hidden"
+        >
+          {creating ? 'Creating...' : 'New idea'}
+        </button>
+      ) : null}
     </main>
   )
 }
