@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { PhotoPicker } from './PhotoPicker'
+import { InstagramSection } from './InstagramSection'
 
 export type IdeaStatus = 'inbox' | 'archived'
 
@@ -1521,7 +1521,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
                   Instagram
                 </h2>
-                <PhotoPicker key={selectedIdea.id} ideaText={draftBody} />
+                <InstagramSection key={selectedIdea.id} ideaText={draftBody} />
               </div>
             </div>
           )}

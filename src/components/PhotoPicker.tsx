@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 
 export interface PhotoResult {
   id: string
+  rawUrl: string
   smallUrl: string
   regularUrl: string
   altDescription: string
@@ -14,6 +15,8 @@ export interface PhotoResult {
 
 interface PhotoPickerProps {
   ideaText: string
+  selectedPhoto: PhotoResult | null
+  onSelectPhoto: (photo: PhotoResult) => void
 }
 
 const COPIED_FEEDBACK_MS = 2000
@@ -79,7 +82,94 @@ async function parsePhotoError(response: Response): Promise<string> {
   return 'Could not search photos right now. Try again.'
 }
 
-export function PhotoPicker({ ideaText }: PhotoPickerProps) {
+export function PhotoCredit({ photo }: { photo: PhotoResult }) {
+  const [creditCopied, setCreditCopied] = useState(false)
+  const [copyError, setCopyError] = useState<string | null>(null)
+  const isMountedRef = useRef(true)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    setCreditCopied(false)
+    setCopyError(null)
+  }, [photo.id])
+
+  const handleCopyCredit = useCallback(async () => {
+    const plainCredit = `Photo by ${photo.photographerName} on Unsplash`
+    setCopyError(null)
+    try {
+      await navigator.clipboard.writeText(plainCredit)
+      if (!isMountedRef.current) return
+      setCreditCopied(true)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null
+        if (isMountedRef.current) {
+          setCreditCopied(false)
+        }
+      }, COPIED_FEEDBACK_MS)
+    } catch {
+      if (isMountedRef.current) {
+        setCopyError('Could not copy credit to clipboard.')
+      }
+    }
+  }, [photo.photographerName])
+
+  return (
+    <div className="flex flex-col gap-3 text-sm text-[#57534E]">
+      <p>
+        Photo by{' '}
+        <a
+          href={withUtmParams(photo.photographerUrl)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#1C1917] underline underline-offset-4"
+        >
+          {photo.photographerName}
+        </a>{' '}
+        on{' '}
+        <a
+          href={UNSPLASH_HOME_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#1C1917] underline underline-offset-4"
+        >
+          Unsplash
+        </a>
+      </p>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => void handleCopyCredit()}
+          className="border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#1C1917] hover:border-[#1C1917] transition-colors cursor-pointer"
+        >
+          {creditCopied ? 'Copied' : 'Copy credit'}
+        </button>
+        {copyError && (
+          <span role="alert" className="text-xs text-[#991B1B]">
+            {copyError}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function PhotoPicker({
+  ideaText,
+  selectedPhoto,
+  onSelectPhoto,
+}: PhotoPickerProps) {
   const [terms, setTerms] = useState<string[]>([])
   const [suggestingTerms, setSuggestingTerms] = useState(false)
   const [termsError, setTermsError] = useState<string | null>(null)
@@ -97,21 +187,15 @@ export function PhotoPicker({ ideaText }: PhotoPickerProps) {
   const [searchError, setSearchError] = useState<string | null>(null)
   const [hasSearched, setHasSearched] = useState(false)
 
-  const [selectedPhoto, setSelectedPhoto] = useState<PhotoResult | null>(null)
   const [trackError, setTrackError] = useState<string | null>(null)
-  const [creditCopied, setCreditCopied] = useState(false)
 
   const isMountedRef = useRef(true)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const trackingInFlightRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     isMountedRef.current = true
     return () => {
       isMountedRef.current = false
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current)
-      }
     }
   }, [])
 
@@ -309,33 +393,11 @@ export function PhotoPicker({ ideaText }: PhotoPickerProps) {
 
   const handleSelectPhoto = useCallback(
     (photo: PhotoResult) => {
-      setSelectedPhoto(photo)
-      setCreditCopied(false)
+      onSelectPhoto(photo)
       void trackDownload(photo)
     },
-    [trackDownload],
+    [onSelectPhoto, trackDownload],
   )
-
-  const handleCopyCredit = useCallback(async () => {
-    if (!selectedPhoto) return
-    const plainCredit = `Photo by ${selectedPhoto.photographerName} on Unsplash`
-    try {
-      await navigator.clipboard.writeText(plainCredit)
-      if (!isMountedRef.current) return
-      setCreditCopied(true)
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-      copyTimerRef.current = setTimeout(() => {
-        copyTimerRef.current = null
-        if (isMountedRef.current) {
-          setCreditCopied(false)
-        }
-      }, COPIED_FEEDBACK_MS)
-    } catch {
-      if (isMountedRef.current) {
-        setTrackError('Could not copy credit to clipboard.')
-      }
-    }
-  }, [selectedPhoto])
 
   return (
     <div className="mt-4 space-y-6">
@@ -428,38 +490,7 @@ export function PhotoPicker({ ideaText }: PhotoPickerProps) {
               />
             </div>
 
-            <div className="flex flex-col gap-3 text-sm text-[#57534E]">
-              <p>
-                Photo by{' '}
-                <a
-                  href={withUtmParams(selectedPhoto.photographerUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#1C1917] underline underline-offset-4"
-                >
-                  {selectedPhoto.photographerName}
-                </a>{' '}
-                on{' '}
-                <a
-                  href={UNSPLASH_HOME_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#1C1917] underline underline-offset-4"
-                >
-                  Unsplash
-                </a>
-              </p>
-
-              <div>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyCredit()}
-                  className="border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#1C1917] hover:border-[#1C1917] transition-colors cursor-pointer"
-                >
-                  {creditCopied ? 'Copied' : 'Copy credit'}
-                </button>
-              </div>
-            </div>
+            <PhotoCredit photo={selectedPhoto} />
           </div>
         </div>
       )}

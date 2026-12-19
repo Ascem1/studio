@@ -312,6 +312,7 @@ interface UnsplashPhoto {
   id: string
   alt_description: string | null
   urls: {
+    raw?: string
     small: string
     regular: string
   }
@@ -395,6 +396,7 @@ async function handlePhotoSearch(
   const results = Array.isArray(data.results) ? data.results : []
   const photos = results.map((photo) => ({
     id: photo.id,
+    rawUrl: photo.urls?.raw ?? '',
     smallUrl: photo.urls?.small ?? '',
     regularUrl: photo.urls?.regular ?? '',
     altDescription: photo.alt_description ?? '',
@@ -408,6 +410,52 @@ async function handlePhotoSearch(
     photos,
     total_pages: typeof data.total_pages === 'number' ? data.total_pages : 0,
     rate_limit_remaining: rateLimitRemaining,
+  })
+}
+
+async function handlePhotoImage(
+  request: Request,
+  env: Env,
+  url: URL,
+): Promise<Response> {
+  const authError = await requireAuth(request, env)
+  if (authError) return authError
+
+  const rawTarget = url.searchParams.get('url')?.trim() ?? ''
+  if (!rawTarget) {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  let targetUrl: URL
+  try {
+    targetUrl = new URL(rawTarget)
+  } catch {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  if (targetUrl.protocol !== 'https:' || targetUrl.host !== 'images.unsplash.com') {
+    return json({ error: 'invalid_request' }, 400)
+  }
+
+  let upstream: Response
+  try {
+    upstream = await fetch(targetUrl.toString())
+  } catch {
+    return json({ error: 'image_failed' }, 502)
+  }
+
+  if (!upstream.ok || !upstream.body) {
+    await upstream.body?.cancel().catch(() => {})
+    return json({ error: 'image_failed' }, 502)
+  }
+
+  const contentType = upstream.headers.get('content-type') || 'image/jpeg'
+  return new Response(upstream.body, {
+    status: 200,
+    headers: {
+      'Content-Type': contentType,
+      'Cache-Control': 'private, max-age=3600',
+    },
   })
 }
 
@@ -525,6 +573,10 @@ export default {
 
     if (request.method === 'GET' && url.pathname === '/api/photos/search') {
       return handlePhotoSearch(request, env, url)
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/photos/image') {
+      return handlePhotoImage(request, env, url)
     }
 
     if (request.method === 'POST' && url.pathname === '/api/photos/track') {
