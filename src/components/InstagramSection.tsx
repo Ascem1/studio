@@ -31,8 +31,8 @@ export function InstagramSection({ ideaText, pushedText }: InstagramSectionProps
           }
         />
       </div>
-      <div className="mt-10 border-t border-[#E2DACA] pt-8">
-        <h3 className="font-[Georgia,serif] text-lg font-normal text-[#1E2A32]">
+      <div className="mt-10 border-t border-[#2A3841] pt-8">
+        <h3 className="font-[Georgia,serif] text-lg font-normal text-[#E9E4D8]">
           Music
         </h3>
         <MusicSuggestions ideaText={ideaText} />

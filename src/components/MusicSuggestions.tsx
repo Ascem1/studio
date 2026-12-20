@@ -18,9 +18,9 @@ const REQUEST_TIMEOUT_MS = 60000
 const COPIED_FEEDBACK_MS = 2000
 
 const buttonClass =
-  'cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-3 py-1.5 text-sm text-[#1E2A32] hover:border-[#1F4E5F] disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer border border-[#2A3841] bg-[#0F171C] px-3 py-1.5 text-sm text-[#E9E4D8] hover:border-[#2F7A8F] disabled:cursor-not-allowed disabled:opacity-50'
 const primaryButtonClass =
-  'cursor-pointer border border-[#1F4E5F] bg-[#1F4E5F] px-4 py-2 text-sm text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer border border-[#2F7A8F] bg-[#2F7A8F] px-4 py-2 text-sm text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
 
 function statusLabel(status: SongStatus): string {
   if (status === 'verified') return 'Confirmed to exist'
@@ -161,7 +161,7 @@ export function MusicSuggestions({ ideaText }: MusicSuggestionsProps) {
 
   return (
     <div className="mt-4 space-y-4">
-      <p className="max-w-prose text-sm leading-relaxed text-[#4A5560]">
+      <p className="max-w-prose text-sm leading-relaxed text-[#A9B4BB]">
         Calm, mature, mostly instrumental tracks that fit the mood of this post.
         Search the title in Instagram's Audio picker when you publish. What shows
         up depends on your account type and country, so if one is missing, try
@@ -184,27 +184,27 @@ export function MusicSuggestions({ ideaText }: MusicSuggestionsProps) {
       </div>
 
       {error ? (
-        <p className="text-sm text-[#9A2B1A]" role="alert">
+        <p className="text-sm text-[#F28B82]" role="alert">
           {error}
         </p>
       ) : null}
 
       {songs.length > 0 ? (
-        <ul className="divide-y divide-[#E2DACA] border-y border-[#E2DACA]">
+        <ul className="divide-y divide-[#2A3841] border-y border-[#2A3841]">
           {songs.map((song, index) => (
             <li
               key={`${song.title}-${song.artist}`}
               className="flex flex-wrap items-start justify-between gap-3 py-3"
             >
               <div className="min-w-0 space-y-1">
-                <p className="font-[Georgia,serif] text-base text-[#1E2A32]">
+                <p className="font-[Georgia,serif] text-base text-[#E9E4D8]">
                   {song.title}{' '}
-                  <span className="text-[#4A5560]">by {song.artist}</span>
+                  <span className="text-[#A9B4BB]">by {song.artist}</span>
                 </p>
                 {song.why ? (
-                  <p className="text-sm text-[#4A5560]">{song.why}</p>
+                  <p className="text-sm text-[#A9B4BB]">{song.why}</p>
                 ) : null}
-                <p className="text-xs text-[#6B7680]">{statusLabel(song.status)}</p>
+                <p className="text-xs text-[#8795A0]">{statusLabel(song.status)}</p>
               </div>
               <button
                 type="button"

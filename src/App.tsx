@@ -49,12 +49,12 @@ function App() {
   }
 
   if (loading) {
-    return <main className="min-h-screen bg-[#F5F1E8] text-[#1E2A32]" />
+    return <main className="min-h-screen bg-[#0F171C] text-[#E9E4D8]" />
   }
 
   if (!session) {
     return (
-      <main className="min-h-screen bg-[#F5F1E8] text-[#1E2A32] flex items-center justify-center px-6 py-16">
+      <main className="min-h-screen bg-[#0F171C] text-[#E9E4D8] flex items-center justify-center px-6 py-16">
         <section className="w-full max-w-sm">
           <h1 className="font-[Georgia,serif] text-3xl font-normal tracking-tight mb-10">
             Sign in
@@ -75,7 +75,7 @@ function App() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#1E2A32] focus:border-[#1F4E5F] focus:outline-none"
+                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#E9E4D8] focus:border-[#2F7A8F] focus:outline-none"
               />
             </div>
 
@@ -93,12 +93,12 @@ function App() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#1E2A32] focus:border-[#1F4E5F] focus:outline-none"
+                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#E9E4D8] focus:border-[#2F7A8F] focus:outline-none"
               />
             </div>
 
             {error && (
-              <p role="alert" className="text-sm text-[#991B1B]">
+              <p role="alert" className="text-sm text-[#F28B82]">
                 {error}
               </p>
             )}
@@ -106,7 +106,7 @@ function App() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-[#1F4E5F] text-white py-2.5 px-4 text-sm tracking-wide hover:bg-[#173B49] disabled:opacity-50 transition-colors cursor-pointer"
+              className="w-full bg-[#2F7A8F] text-white py-2.5 px-4 text-sm tracking-wide hover:bg-[#3C8DA3] disabled:opacity-50 transition-colors cursor-pointer"
             >
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>

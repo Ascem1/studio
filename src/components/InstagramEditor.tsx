@@ -432,13 +432,13 @@ export function InstagramEditor({
   const wordCount = useMemo(() => countWords(text), [text])
 
   return (
-    <div className="mt-8 border-t border-[#E2DACA] pt-8">
+    <div className="mt-8 border-t border-[#2A3841] pt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="font-[Georgia,serif] text-base font-normal text-[#1E2A32]">
+          <h3 className="font-[Georgia,serif] text-base font-normal text-[#E9E4D8]">
             Post editor
           </h3>
-          <p className="mt-1 text-xs text-[#6B7680]">
+          <p className="mt-1 text-xs text-[#8795A0]">
             1080 × 1350 · Drag the photo in the preview to reposition
           </p>
         </div>
@@ -448,7 +448,7 @@ export function InstagramEditor({
             <button
               type="button"
               onClick={onChangePhoto}
-              className="border border-[#E2DACA] bg-[#F5F1E9] px-3 py-1.5 text-xs text-[#1E2A32] hover:border-[#1F4E5F] transition-colors cursor-pointer"
+              className="border border-[#2A3841] bg-[#16222A] px-3 py-1.5 text-xs text-[#E9E4D8] hover:border-[#2F7A8F] transition-colors cursor-pointer"
             >
               Change photo
             </button>
@@ -456,7 +456,7 @@ export function InstagramEditor({
           <button
             type="button"
             onClick={handleLocalFileClick}
-            className="border border-[#E2DACA] bg-[#F5F1E8] px-3 py-1.5 text-xs text-[#1E2A32] hover:border-[#1F4E5F] transition-colors cursor-pointer"
+            className="border border-[#2A3841] bg-[#0F171C] px-3 py-1.5 text-xs text-[#E9E4D8] hover:border-[#2F7A8F] transition-colors cursor-pointer"
           >
             Use my own photo
           </button>
@@ -473,7 +473,7 @@ export function InstagramEditor({
       <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-start">
         {/* Left: Live 4:5 Canvas Preview */}
         <div className="shrink-0 lg:w-auto">
-          <div className="relative mx-auto aspect-[4/5] max-h-[70vh] w-full max-w-[56vh] overflow-hidden border border-[#E2DACA] bg-[#141210] lg:mx-0">
+          <div className="relative mx-auto aspect-[4/5] max-h-[70vh] w-full max-w-[56vh] overflow-hidden border border-[#2A3841] bg-[#141210] lg:mx-0">
             <canvas
               ref={canvasRef}
               width={CANVAS_WIDTH}
@@ -494,7 +494,7 @@ export function InstagramEditor({
           </div>
 
           {photoError && (
-            <p role="alert" className="mt-3 text-sm text-[#991B1B]">
+            <p role="alert" className="mt-3 text-sm text-[#F28B82]">
               {photoError}
             </p>
           )}
@@ -513,11 +513,11 @@ export function InstagramEditor({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="ig-post-text"
-                className="text-xs uppercase tracking-wider text-[#6B7680]"
+                className="text-xs uppercase tracking-wider text-[#8795A0]"
               >
                 Post text
               </label>
-              <span className="text-xs text-[#6B7680]">
+              <span className="text-xs text-[#8795A0]">
                 {wordCount} {wordCount === 1 ? 'word' : 'words'}
               </span>
             </div>
@@ -527,10 +527,10 @@ export function InstagramEditor({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Write your observation..."
-              className="w-full resize-y border border-[#E2DACA] bg-[#F5F1E8] p-3 font-[Georgia,serif] text-base leading-relaxed text-[#1E2A32] placeholder:text-[#A8A29E] focus:border-[#1F4E5F] focus:outline-none"
+              className="w-full resize-y border border-[#2A3841] bg-[#0F171C] p-3 font-[Georgia,serif] text-base leading-relaxed text-[#E9E4D8] placeholder:text-[#7F8C95] focus:border-[#2F7A8F] focus:outline-none"
             />
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-[#6B7680]">
+              <span className="text-[#8795A0]">
                 Wrap a phrase in *asterisks* to highlight it
               </span>
               {wordCount > 40 && (
@@ -544,10 +544,10 @@ export function InstagramEditor({
           {/* Alignment & Vertical Position */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <span className="block text-xs uppercase tracking-wider text-[#6B7680]">
+              <span className="block text-xs uppercase tracking-wider text-[#8795A0]">
                 Alignment
               </span>
-              <div className="flex border border-[#E2DACA] bg-[#F5F1E8]">
+              <div className="flex border border-[#2A3841] bg-[#0F171C]">
                 {(['left', 'center'] as const).map((option) => (
                   <button
                     key={option}
@@ -555,8 +555,8 @@ export function InstagramEditor({
                     onClick={() => setAlign(option)}
                     className={`flex-1 py-1.5 text-xs capitalize transition-colors cursor-pointer ${
                       align === option
-                        ? 'bg-[#1F4E5F] text-white'
-                        : 'text-[#4A5560] hover:text-[#1E2A32]'
+                        ? 'bg-[#2F7A8F] text-white'
+                        : 'text-[#A9B4BB] hover:text-[#E9E4D8]'
                     }`}
                   >
                     {option}
@@ -566,10 +566,10 @@ export function InstagramEditor({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs uppercase tracking-wider text-[#6B7680]">
+              <span className="block text-xs uppercase tracking-wider text-[#8795A0]">
                 Vertical position
               </span>
-              <div className="flex border border-[#E2DACA] bg-[#F5F1E8]">
+              <div className="flex border border-[#2A3841] bg-[#0F171C]">
                 {(['top', 'middle', 'bottom'] as const).map((option) => (
                   <button
                     key={option}
@@ -577,8 +577,8 @@ export function InstagramEditor({
                     onClick={() => setVerticalPosition(option)}
                     className={`flex-1 py-1.5 text-xs capitalize transition-colors cursor-pointer ${
                       verticalPosition === option
-                        ? 'bg-[#1F4E5F] text-white'
-                        : 'text-[#4A5560] hover:text-[#1E2A32]'
+                        ? 'bg-[#2F7A8F] text-white'
+                        : 'text-[#A9B4BB] hover:text-[#E9E4D8]'
                     }`}
                   >
                     {option}
@@ -591,7 +591,7 @@ export function InstagramEditor({
           {/* Sliders */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="flex justify-between text-xs text-[#4A5560]">
+              <span className="flex justify-between text-xs text-[#A9B4BB]">
                 <span>Font size</span>
                 <span>{fontSize} px</span>
               </span>
@@ -602,12 +602,12 @@ export function InstagramEditor({
                 step={1}
                 value={fontSize}
                 onChange={(e) => setFontSize(Number(e.target.value))}
-                className="w-full accent-[#1F4E5F]"
+                className="w-full accent-[#2F7A8F]"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="flex justify-between text-xs text-[#4A5560]">
+              <span className="flex justify-between text-xs text-[#A9B4BB]">
                 <span>Overlay darkness</span>
                 <span>{Math.round(overlayOpacity * 100)}%</span>
               </span>
@@ -618,12 +618,12 @@ export function InstagramEditor({
                 step={0.05}
                 value={overlayOpacity}
                 onChange={(e) => setOverlayOpacity(Number(e.target.value))}
-                className="w-full accent-[#1F4E5F]"
+                className="w-full accent-[#2F7A8F]"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="flex justify-between text-xs text-[#4A5560]">
+              <span className="flex justify-between text-xs text-[#A9B4BB]">
                 <span>Photo zoom</span>
                 <span>{zoom.toFixed(2)}×</span>
               </span>
@@ -634,13 +634,13 @@ export function InstagramEditor({
                 step={0.05}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="w-full accent-[#1F4E5F]"
+                className="w-full accent-[#2F7A8F]"
               />
             </label>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="flex justify-between text-xs text-[#4A5560]">
+                <span className="flex justify-between text-xs text-[#A9B4BB]">
                   <span>Photo X</span>
                   <span>{Math.round(offsetX * 100)}%</span>
                 </span>
@@ -651,12 +651,12 @@ export function InstagramEditor({
                   step={0.01}
                   value={offsetX}
                   onChange={(e) => setOffsetX(Number(e.target.value))}
-                  className="w-full accent-[#1F4E5F]"
+                  className="w-full accent-[#2F7A8F]"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="flex justify-between text-xs text-[#4A5560]">
+                <span className="flex justify-between text-xs text-[#A9B4BB]">
                   <span>Photo Y</span>
                   <span>{Math.round(offsetY * 100)}%</span>
                 </span>
@@ -667,7 +667,7 @@ export function InstagramEditor({
                   step={0.01}
                   value={offsetY}
                   onChange={(e) => setOffsetY(Number(e.target.value))}
-                  className="w-full accent-[#1F4E5F]"
+                  className="w-full accent-[#2F7A8F]"
                 />
               </label>
             </div>
@@ -676,24 +676,24 @@ export function InstagramEditor({
           {/* Accent, Observation Number, Wordmark */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="block space-y-1.5">
-              <span className="block text-xs uppercase tracking-wider text-[#6B7680]">
+              <span className="block text-xs uppercase tracking-wider text-[#8795A0]">
                 Accent color
               </span>
-              <div className="flex items-center gap-2 border border-[#E2DACA] bg-[#F5F1E8] px-2.5 py-1.5">
+              <div className="flex items-center gap-2 border border-[#2A3841] bg-[#0F171C] px-2.5 py-1.5">
                 <input
                   type="color"
                   value={accentColor}
                   onChange={(e) => setAccentColor(e.target.value)}
                   className="h-6 w-8 cursor-pointer border-0 bg-transparent p-0"
                 />
-                <span className="font-mono text-xs text-[#4A5560]">
+                <span className="font-mono text-xs text-[#A9B4BB]">
                   {accentColor.toUpperCase()}
                 </span>
               </div>
             </label>
 
             <label className="block space-y-1.5">
-              <span className="block text-xs uppercase tracking-wider text-[#6B7680]">
+              <span className="block text-xs uppercase tracking-wider text-[#8795A0]">
                 Wordmark
               </span>
               <input
@@ -702,7 +702,7 @@ export function InstagramEditor({
                 onChange={(e) => setWordmark(e.target.value)}
                 placeholder="Optional"
                 maxLength={32}
-                className="w-full border border-[#E2DACA] bg-[#F5F1E8] px-3 py-1.5 font-mono text-sm text-[#1E2A32] placeholder:text-[#A8A29E] focus:border-[#1F4E5F] focus:outline-none"
+                className="w-full border border-[#2A3841] bg-[#0F171C] px-3 py-1.5 font-mono text-sm text-[#E9E4D8] placeholder:text-[#7F8C95] focus:border-[#2F7A8F] focus:outline-none"
               />
             </label>
           </div>
@@ -713,13 +713,13 @@ export function InstagramEditor({
               type="button"
               onClick={() => void handleDownloadPng()}
               disabled={exporting || loadingPhoto}
-              className="bg-[#1F4E5F] px-5 py-2.5 text-sm tracking-wide text-white hover:bg-[#173B49] disabled:opacity-50 transition-colors cursor-pointer"
+              className="bg-[#2F7A8F] px-5 py-2.5 text-sm tracking-wide text-white hover:bg-[#3C8DA3] disabled:opacity-50 transition-colors cursor-pointer"
             >
               {exporting ? 'Exporting PNG...' : 'Save or share PNG'}
             </button>
 
             {exportError && (
-              <p role="alert" className="mt-2 text-sm text-[#991B1B]">
+              <p role="alert" className="mt-2 text-sm text-[#F28B82]">
                 {exportError}
               </p>
             )}

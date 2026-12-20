@@ -25,3 +25,11 @@ button:not([class*="rounded"]):not([class*="border-b-2"]),
 input:not([type="range"]):not([type="checkbox"]):not([type="color"]),
 textarea,
 select { border-radius: 10px; }
+
+html { color-scheme: dark; }
+body { background: #0F171C; color: #E9E4D8; }
+::selection { background: rgba(212, 162, 74, 0.3); }
+::placeholder { color: #7F8C95; opacity: 1; }
+input:not([type="range"]):not([type="checkbox"]):not([type="color"]),
+textarea,
+select { background-color: #16222A; color: #E9E4D8; }
