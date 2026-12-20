@@ -1079,8 +1079,15 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
 
   const saveStatusLabel = getSaveStatusLabel(saveState)
 
+  const [ideaTab, setIdeaTab] = useState<'write' | 'posts' | 'instagram' | 'article'>('write')
+  const [tabIdeaId, setTabIdeaId] = useState<string | null>(null)
+  if (selectedIdea && selectedIdea.id !== tabIdeaId) {
+    setTabIdeaId(selectedIdea.id)
+    setIdeaTab('write')
+  }
+
   return (
-    <main className="min-h-dvh bg-[#FAF7F2] text-[#1C1917] flex flex-col">
+    <main className="min-h-dvh bg-[#FAF7F2] text-[#1C1917] flex flex-col pb-24 md:pb-0">
       <header className="border-b border-[#E7E2D8] px-6 py-5 md:px-10">
         <div className="mx-auto flex max-w-6xl items-baseline justify-between">
           <h1 className="font-[Georgia,serif] text-2xl font-normal tracking-tight">
@@ -1094,7 +1101,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
             Sign out
           </button>
         </div>
-      <div className="mx-auto mt-3 max-w-6xl"><ExportBackup /><VoiceSettings /></div></header>
+      <details className="mx-auto mt-3 max-w-6xl"><summary className="cursor-pointer text-sm text-[#57534E]">More</summary><div className="mt-3 space-y-3"><ExportBackup /><VoiceSettings /></div></details></header>
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col md:flex-row">
         {/* Left column: list */}
@@ -1218,7 +1225,25 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-5 text-sm">
+                <div className="sticky top-0 z-10 -mx-6 mb-6 flex border-b border-[#E7E2D8] bg-[#FAF7F2] px-6 md:-mx-14 md:px-14">
+                {(['write', 'posts', 'instagram', 'article'] as const).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setIdeaTab(key)}
+                    className={`-mb-px flex-1 cursor-pointer border-b-2 px-2 py-3 text-base md:flex-none md:px-6 ${
+                      ideaTab === key
+                        ? 'border-[#1C1917] text-[#1C1917]'
+                        : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+                    }`}
+                  >
+                    {{ write: 'Write', posts: 'Posts', instagram: 'Instagram', article: 'Article' }[key]}
+                  </button>
+                ))}
+              </div>
+
+              <div className={ideaTab === 'write' ? '' : 'hidden'}>
+                <div className="flex flex-wrap items-center gap-3 text-sm">
                   <button
                     type="button"
                     onClick={() => handleEdit('faithful')}
@@ -1228,7 +1253,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       deleting ||
                       draftBody.trim().length === 0
                     }
-                    className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                    className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                   >
                     {editingMode === 'faithful' ? 'Editing...' : 'Faithful edit'}
                   </button>
@@ -1242,7 +1267,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       deleting ||
                       draftBody.trim().length === 0
                     }
-                    className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                    className="cursor-pointer border border-[#1C1917] bg-[#1C1917] px-4 py-2 text-[#FAF7F2] hover:opacity-90 disabled:opacity-50"
                   >
                     {editingMode === 'polish' ? 'Editing...' : 'Polish'}
                   </button>
@@ -1252,7 +1277,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       type="button"
                       onClick={handleUndo}
                       disabled={editing || mutatingStatus || deleting}
-                      className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                      className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                     >
                       Undo
                     </button>
@@ -1263,7 +1288,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       type="button"
                       onClick={() => handleUpdateStatus('archived')}
                       disabled={mutatingStatus || deleting}
-                      className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                      className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                     >
                       Archive
                     </button>
@@ -1272,7 +1297,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       type="button"
                       onClick={() => handleUpdateStatus('inbox')}
                       disabled={mutatingStatus || deleting}
-                      className="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                      className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                     >
                       Restore
                     </button>
@@ -1304,7 +1329,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                         type="button"
                         onClick={() => setConfirmingDelete(false)}
                         disabled={deleting}
-                        className="text-xs text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                        className="text-xs cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                       >
                         Cancel
                       </button>
@@ -1385,7 +1410,9 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 </div>
               )}
 
-              <div className="mt-10 border-t border-[#E7E2D8] pt-8">
+              </div>
+
+<div className={ideaTab === 'posts' ? 'mt-6' : 'hidden'}>
                 <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
                   Create
                 </h2>
@@ -1445,7 +1472,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                                 deleting ||
                                 draftBody.trim().length === 0
                               }
-                              className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                              className="text-sm cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                             >
                               {hasOutput ? 'Regenerate' : 'Generate'}
                             </button>
@@ -1471,7 +1498,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                                   }))
                                 }
                                 disabled={isGenerating}
-                                className="text-xs text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                                className="text-xs cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                               >
                                 Cancel
                               </button>
@@ -1512,7 +1539,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                             type="button"
                             onClick={() => void handleCopyOutput(platform)}
                             disabled={body.length === 0}
-                            className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                            className="text-sm cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
                           >
                             {isCopied ? 'Copied' : 'Copy'}
                           </button>
@@ -1523,11 +1550,11 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 </div>
               </div>
 
-              <div className="mt-10 border-t border-[#E7E2D8] pt-8">
+              <div className={ideaTab === 'instagram' ? 'mt-6' : 'hidden'}>
                 <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
                   Instagram
                 </h2>
-                <InstagramSection key={selectedIdea.id} ideaText={draftBody} pushedText={pushedText} /></div><div className="mt-10 border-t border-[#E7E2D8] pt-8"><h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
+                <InstagramSection key={selectedIdea.id} ideaText={draftBody} pushedText={pushedText} /></div><div className={ideaTab === 'article' ? 'mt-6' : 'hidden'}><h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
               </div>
             </div>
           )}
