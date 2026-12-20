@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { Inbox } from './components/Inbox'
@@ -49,12 +49,12 @@ function App() {
   }
 
   if (loading) {
-    return <main className="min-h-screen bg-[#FAF7F2] text-[#1C1917]" />
+    return <main className="min-h-screen bg-[#F5F1E8] text-[#1E2A32]" />
   }
 
   if (!session) {
     return (
-      <main className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex items-center justify-center px-6 py-16">
+      <main className="min-h-screen bg-[#F5F1E8] text-[#1E2A32] flex items-center justify-center px-6 py-16">
         <section className="w-full max-w-sm">
           <h1 className="font-[Georgia,serif] text-3xl font-normal tracking-tight mb-10">
             Sign in
@@ -75,7 +75,7 @@ function App() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
+                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#1E2A32] focus:border-[#1F4E5F] focus:outline-none"
               />
             </div>
 
@@ -93,7 +93,7 @@ function App() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
+                className="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 text-sm text-[#1E2A32] focus:border-[#1F4E5F] focus:outline-none"
               />
             </div>
 
@@ -106,7 +106,7 @@ function App() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-[#1C1917] text-[#FAF7F2] py-2.5 px-4 text-sm tracking-wide hover:bg-[#292524] disabled:opacity-50 transition-colors cursor-pointer"
+              className="w-full bg-[#1F4E5F] text-white py-2.5 px-4 text-sm tracking-wide hover:bg-[#173B49] disabled:opacity-50 transition-colors cursor-pointer"
             >
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 interface MusicSuggestionsProps {
@@ -18,9 +18,9 @@ const REQUEST_TIMEOUT_MS = 60000
 const COPIED_FEEDBACK_MS = 2000
 
 const buttonClass =
-  'cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1.5 text-sm text-[#1C1917] hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-3 py-1.5 text-sm text-[#1E2A32] hover:border-[#1F4E5F] disabled:cursor-not-allowed disabled:opacity-50'
 const primaryButtonClass =
-  'cursor-pointer border border-[#1C1917] bg-[#1C1917] px-4 py-2 text-sm text-[#FAF7F2] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer border border-[#1F4E5F] bg-[#1F4E5F] px-4 py-2 text-sm text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
 
 function statusLabel(status: SongStatus): string {
   if (status === 'verified') return 'Confirmed to exist'
@@ -161,7 +161,7 @@ export function MusicSuggestions({ ideaText }: MusicSuggestionsProps) {
 
   return (
     <div className="mt-4 space-y-4">
-      <p className="max-w-prose text-sm leading-relaxed text-[#57534E]">
+      <p className="max-w-prose text-sm leading-relaxed text-[#4A5560]">
         Calm, mature, mostly instrumental tracks that fit the mood of this post.
         Search the title in Instagram's Audio picker when you publish. What shows
         up depends on your account type and country, so if one is missing, try
@@ -190,21 +190,21 @@ export function MusicSuggestions({ ideaText }: MusicSuggestionsProps) {
       ) : null}
 
       {songs.length > 0 ? (
-        <ul className="divide-y divide-[#E7E2D8] border-y border-[#E7E2D8]">
+        <ul className="divide-y divide-[#E2DACA] border-y border-[#E2DACA]">
           {songs.map((song, index) => (
             <li
               key={`${song.title}-${song.artist}`}
               className="flex flex-wrap items-start justify-between gap-3 py-3"
             >
               <div className="min-w-0 space-y-1">
-                <p className="font-[Georgia,serif] text-base text-[#1C1917]">
+                <p className="font-[Georgia,serif] text-base text-[#1E2A32]">
                   {song.title}{' '}
-                  <span className="text-[#57534E]">by {song.artist}</span>
+                  <span className="text-[#4A5560]">by {song.artist}</span>
                 </p>
                 {song.why ? (
-                  <p className="text-sm text-[#57534E]">{song.why}</p>
+                  <p className="text-sm text-[#4A5560]">{song.why}</p>
                 ) : null}
-                <p className="text-xs text-[#78716C]">{statusLabel(song.status)}</p>
+                <p className="text-xs text-[#6B7680]">{statusLabel(song.status)}</p>
               </div>
               <button
                 type="button"

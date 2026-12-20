@@ -1,11 +1,11 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Row = Record<string, unknown>
 
 const PAGE_SIZE = 500
 const linkButton =
-  'cursor-pointer text-sm text-[#57534E] underline underline-offset-4 hover:text-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer text-sm text-[#4A5560] underline underline-offset-4 hover:text-[#1E2A32] disabled:cursor-not-allowed disabled:opacity-50'
 const PLATFORM_NAMES: Record<string, string> = {
   facebook: 'Facebook post',
   notes: 'Substack Note',
@@ -103,7 +103,7 @@ export function ExportBackup() {
       <button type="button" className={linkButton} disabled={busy} onClick={() => void run('md')}>
         Export as readable text
       </button>
-      {message ? <span className="text-sm text-[#78716C]">{message}</span> : null}
+      {message ? <span className="text-sm text-[#6B7680]">{message}</span> : null}
     </div>
   )
 }

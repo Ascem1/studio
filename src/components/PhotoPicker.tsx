@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+﻿import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 export interface PhotoResult {
@@ -125,14 +125,14 @@ export function PhotoCredit({ photo }: { photo: PhotoResult }) {
   }, [photo.photographerName])
 
   return (
-    <div className="flex flex-col gap-3 text-sm text-[#57534E]">
+    <div className="flex flex-col gap-3 text-sm text-[#4A5560]">
       <p>
         Photo by{' '}
         <a
           href={withUtmParams(photo.photographerUrl)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[#1C1917] underline underline-offset-4"
+          className="text-[#1E2A32] underline underline-offset-4"
         >
           {photo.photographerName}
         </a>{' '}
@@ -141,7 +141,7 @@ export function PhotoCredit({ photo }: { photo: PhotoResult }) {
           href={UNSPLASH_HOME_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[#1C1917] underline underline-offset-4"
+          className="text-[#1E2A32] underline underline-offset-4"
         >
           Unsplash
         </a>
@@ -151,7 +151,7 @@ export function PhotoCredit({ photo }: { photo: PhotoResult }) {
         <button
           type="button"
           onClick={() => void handleCopyCredit()}
-          className="border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#1C1917] hover:border-[#1C1917] transition-colors cursor-pointer"
+          className="border border-[#E2DACA] bg-[#F5F1E8] px-3 py-1.5 text-xs text-[#1E2A32] hover:border-[#1F4E5F] transition-colors cursor-pointer"
         >
           {creditCopied ? 'Copied' : 'Copy credit'}
         </button>
@@ -408,13 +408,13 @@ export function PhotoPicker({
             type="button"
             onClick={() => void handleSuggestTerms()}
             disabled={suggestingTerms || ideaText.trim().length === 0}
-            className="border border-[#E7E2D8] bg-[#F5F1E9] px-4 py-2 text-sm text-[#1C1917] hover:bg-[#EAE4D7] disabled:opacity-50 transition-colors cursor-pointer"
+            className="border border-[#E2DACA] bg-[#F5F1E9] px-4 py-2 text-sm text-[#1E2A32] hover:bg-[#EAE4D7] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {suggestingTerms ? 'Suggesting terms...' : 'Suggest search terms'}
           </button>
 
           {rateLimitRemaining !== null && (
-            <span className="text-xs text-[#78716C]">
+            <span className="text-xs text-[#6B7680]">
               Unsplash requests remaining this hour: {rateLimitRemaining}
             </span>
           )}
@@ -434,7 +434,7 @@ export function PhotoPicker({
                 type="button"
                 onClick={() => handleChipClick(term)}
                 disabled={searching || loadingMore}
-                className="border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-50 transition-colors cursor-pointer"
+                className="border border-[#E2DACA] bg-[#F5F1E8] px-3 py-1.5 text-xs text-[#4A5560] hover:border-[#1F4E5F] hover:text-[#1E2A32] disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {term}
               </button>
@@ -451,12 +451,12 @@ export function PhotoPicker({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search Unsplash (e.g. shadow on wall)..."
-          className="flex-1 border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
+          className="flex-1 border border-[#E2DACA] bg-[#F5F1E8] px-3 py-2 text-sm text-[#1E2A32] placeholder:text-[#A8A29E] focus:border-[#1F4E5F] focus:outline-none"
         />
         <button
           type="submit"
           disabled={searching || loadingMore || query.trim().length === 0}
-          className="bg-[#1C1917] px-5 py-2 text-sm tracking-wide text-[#FAF7F2] hover:bg-[#292524] disabled:opacity-50 transition-colors cursor-pointer"
+          className="bg-[#1F4E5F] px-5 py-2 text-sm tracking-wide text-white hover:bg-[#173B49] disabled:opacity-50 transition-colors cursor-pointer"
         >
           {searching ? 'Searching...' : 'Search'}
         </button>
@@ -476,13 +476,13 @@ export function PhotoPicker({
 
       {/* Selected photo preview */}
       {selectedPhoto && (
-        <div className="border border-[#E7E2D8] bg-[#F5F1E9] p-5">
-          <div className="text-xs uppercase tracking-wider text-[#78716C]">
+        <div className="border border-[#E2DACA] bg-[#F5F1E9] p-5">
+          <div className="text-xs uppercase tracking-wider text-[#6B7680]">
             Selected photo (4:5 black &amp; white preview)
           </div>
 
           <div className="mt-4 flex flex-col gap-5 md:flex-row md:items-start">
-            <div className="aspect-[4/5] w-full max-w-xs shrink-0 overflow-hidden border border-[#E7E2D8] bg-[#E7E2D8]">
+            <div className="aspect-[4/5] w-full max-w-xs shrink-0 overflow-hidden border border-[#E2DACA] bg-[#E2DACA]">
               <img
                 src={selectedPhoto.regularUrl}
                 alt={selectedPhoto.altDescription || 'Selected Unsplash photo'}
@@ -497,7 +497,7 @@ export function PhotoPicker({
 
       {/* Results grid */}
       {hasSearched && photos.length === 0 && !searching && !searchError && (
-        <p className="text-sm text-[#78716C]">
+        <p className="text-sm text-[#6B7680]">
           No photos found for &ldquo;{activeQuery}&rdquo;.
         </p>
       )}
@@ -514,8 +514,8 @@ export function PhotoPicker({
                   onClick={() => handleSelectPhoto(photo)}
                   className={`group block overflow-hidden border text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[#1C1917] ring-2 ring-[#1C1917]'
-                      : 'border-[#E7E2D8] hover:border-[#78716C]'
+                      ? 'border-[#1F4E5F] ring-2 ring-[#1F4E5F]'
+                      : 'border-[#E2DACA] hover:border-[#6B7680]'
                   }`}
                 >
                   <div className="aspect-[4/5] w-full overflow-hidden bg-[#F5F1E9]">
@@ -537,7 +537,7 @@ export function PhotoPicker({
                 type="button"
                 onClick={handleLoadMore}
                 disabled={loadingMore || searching}
-                className="border border-[#E7E2D8] bg-[#F5F1E9] px-4 py-2 text-sm text-[#1C1917] hover:bg-[#EAE4D7] disabled:opacity-50 transition-colors cursor-pointer"
+                className="border border-[#E2DACA] bg-[#F5F1E9] px-4 py-2 text-sm text-[#1E2A32] hover:bg-[#EAE4D7] disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {loadingMore ? 'Loading...' : 'Load more'}
               </button>

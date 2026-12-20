@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+﻿import { useRef, useState } from 'react'
 import { PhotoPicker, type PhotoResult } from './PhotoPicker'
 import { InstagramEditor } from './InstagramEditor'
 import { MusicSuggestions } from './MusicSuggestions'
@@ -31,8 +31,8 @@ export function InstagramSection({ ideaText, pushedText }: InstagramSectionProps
           }
         />
       </div>
-      <div className="mt-10 border-t border-[#E7E2D8] pt-8">
-        <h3 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
+      <div className="mt-10 border-t border-[#E2DACA] pt-8">
+        <h3 className="font-[Georgia,serif] text-lg font-normal text-[#1E2A32]">
           Music
         </h3>
         <MusicSuggestions ideaText={ideaText} />

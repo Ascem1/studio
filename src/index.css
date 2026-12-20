@@ -15,3 +15,13 @@ body {
   textarea:not([class*="text-base"]):not([class*="text-lg"]):not([class*="text-xl"]),
   select { font-size: 16px; }
 }
+
+body { background: #F5F1E8; color: #1E2A32; }
+::selection { background: rgba(184, 135, 43, 0.25); }
+input:not([type="range"]):not([type="checkbox"]):not([type="color"]),
+textarea,
+select { background-color: #FFFDF8; }
+button:not([class*="rounded"]):not([class*="border-b-2"]),
+input:not([type="range"]):not([type="checkbox"]):not([type="color"]),
+textarea,
+select { border-radius: 10px; }

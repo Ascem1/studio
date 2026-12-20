@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import {
   acceptSuggestions,
@@ -30,11 +30,11 @@ const GENERATE_TIMEOUT_MS = 120000
 const COPIED_FEEDBACK_MS = 2000
 
 const buttonClass =
-  'cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1.5 text-sm text-[#1C1917] hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-3 py-1.5 text-sm text-[#1E2A32] hover:border-[#1F4E5F] disabled:cursor-not-allowed disabled:opacity-50'
 const primaryButtonClass =
-  'cursor-pointer border border-[#1C1917] bg-[#1C1917] px-4 py-2 text-sm text-[#FAF7F2] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer border border-[#1F4E5F] bg-[#1F4E5F] px-4 py-2 text-sm text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
 const fieldClass =
-  'w-full border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-2 text-[#1C1917] focus:border-[#1C1917] focus:outline-none'
+  'w-full border border-[#E2DACA] bg-[#F5F1E8] px-3 py-2 text-[#1E2A32] focus:border-[#1F4E5F] focus:outline-none'
 
 function saveLabel(state: SaveState): string {
   if (state === 'saving') return 'Saving...'
@@ -342,7 +342,7 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
 
   return (
     <div className="mt-4 space-y-5">
-      <p className="max-w-prose text-sm leading-relaxed text-[#57534E]">
+      <p className="max-w-prose text-sm leading-relaxed text-[#4A5560]">
         Develops this idea into a full article: title, subtitle, sections and
         image suggestions. Anything the AI adds that you did not say is marked
         with {'{{double braces}}'} so you can keep or remove it.
@@ -362,7 +362,7 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
               : 'Write article'}
         </button>
         {confirmRegenerate && !generating ? (
-          <span className="flex flex-wrap items-center gap-2 text-sm text-[#1C1917]">
+          <span className="flex flex-wrap items-center gap-2 text-sm text-[#1E2A32]">
             This replaces the current article.
             <button type="button" className={buttonClass} onClick={() => void handleGenerate()}>
               Replace
@@ -377,7 +377,7 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
           </span>
         ) : null}
         {saveLabel(saveState) ? (
-          <span className="text-sm text-[#78716C]">{saveLabel(saveState)}</span>
+          <span className="text-sm text-[#6B7680]">{saveLabel(saveState)}</span>
         ) : null}
       </div>
 
@@ -388,16 +388,16 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-[#78716C]">Loading...</p>
+        <p className="text-sm text-[#6B7680]">Loading...</p>
       ) : exists || title || body ? (
         <div className="space-y-5">
           {unresolved > 0 ? (
-            <div className="space-y-3 border border-[#C9A227] bg-[#FBF6E4] p-4">
-              <p className="text-sm text-[#1C1917]">
+            <div className="space-y-3 border border-[#B8872B] bg-[#F8EFD9] p-4">
+              <p className="text-sm text-[#1E2A32]">
                 {unresolved} suggested addition{unresolved === 1 ? '' : 's'} to
                 review. These are ideas the AI added that you did not write.
               </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-[#57534E]">
+              <ul className="list-disc space-y-1 pl-5 text-sm text-[#4A5560]">
                 {suggestions.map((item, index) => (
                   <li key={`${index}-${item.slice(0, 24)}`}>
                     {item.length > 180 ? `${item.slice(0, 180)}...` : item}
@@ -417,7 +417,7 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-sm text-[#57534E]" htmlFor={`article-title-${ideaId}`}>
+              <label className="text-sm text-[#4A5560]" htmlFor={`article-title-${ideaId}`}>
                 Title
               </label>
               <button type="button" className={buttonClass} onClick={() => void handleCopy('title')}>
@@ -437,7 +437,7 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-sm text-[#57534E]" htmlFor={`article-subtitle-${ideaId}`}>
+              <label className="text-sm text-[#4A5560]" htmlFor={`article-subtitle-${ideaId}`}>
                 Subtitle
               </label>
               <button type="button" className={buttonClass} onClick={() => void handleCopy('subtitle')}>
@@ -457,7 +457,7 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-sm text-[#57534E]" htmlFor={`article-body-${ideaId}`}>
+              <label className="text-sm text-[#4A5560]" htmlFor={`article-body-${ideaId}`}>
                 Article, {wordCount} words
               </label>
               <button type="button" className={buttonClass} onClick={() => void handleCopy('body')}>
@@ -472,7 +472,7 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
                 applyParts({ title, subtitle, body: event.target.value })
               }
             />
-            <p className="text-xs text-[#78716C]">
+            <p className="text-xs text-[#6B7680]">
               Use ## for headings, &gt; for a quote, - for lists, **bold** and
               *italic*. Copying keeps this formatting when you paste into
               Substack. Image suggestion lines are left out of the copy.
@@ -483,13 +483,13 @@ export function ArticleSection({ ideaId, userId, ideaText }: ArticleSectionProps
 
           {images.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-sm text-[#57534E]">Image suggestions</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-[#1C1917]">
+              <p className="text-sm text-[#4A5560]">Image suggestions</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-[#1E2A32]">
                 {images.map((image, index) => (
                   <li key={`${index}-${image.description.slice(0, 24)}`}>
                     {image.description}
                     {image.terms ? (
-                      <span className="text-[#78716C]"> Search: {image.terms}</span>
+                      <span className="text-[#6B7680]"> Search: {image.terms}</span>
                     ) : null}
                   </li>
                 ))}

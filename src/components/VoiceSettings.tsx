@@ -1,11 +1,11 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-const linkText = 'cursor-pointer text-sm text-[#57534E] underline underline-offset-4 hover:text-[#1C1917]'
+const linkText = 'cursor-pointer text-sm text-[#4A5560] underline underline-offset-4 hover:text-[#1E2A32]'
 const fieldClass =
-  'w-full border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-2 text-[#1C1917] focus:border-[#1C1917] focus:outline-none'
+  'w-full border border-[#E2DACA] bg-[#F5F1E8] px-3 py-2 text-[#1E2A32] focus:border-[#1F4E5F] focus:outline-none'
 const buttonClass =
-  'cursor-pointer border border-[#1C1917] bg-[#1C1917] px-4 py-2 text-sm text-[#FAF7F2] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
+  'cursor-pointer border border-[#1F4E5F] bg-[#1F4E5F] px-4 py-2 text-sm text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
 
 export function VoiceSettings() {
   const [open, setOpen] = useState(false)
@@ -67,7 +67,7 @@ export function VoiceSettings() {
       {open ? (
         <div className="mt-3 max-w-3xl space-y-4">
           <div className="space-y-1.5">
-            <label className="text-sm text-[#57534E]" htmlFor="voice-samples">
+            <label className="text-sm text-[#4A5560]" htmlFor="voice-samples">
               Writing samples: 5 to 10 paragraphs you are proud of, separated by blank lines
             </label>
             <textarea
@@ -77,10 +77,10 @@ export function VoiceSettings() {
               maxLength={8000}
               onChange={(event) => setSamples(event.target.value)}
             />
-            <p className="text-xs text-[#78716C]">{samples.length} of 8000 characters</p>
+            <p className="text-xs text-[#6B7680]">{samples.length} of 8000 characters</p>
           </div>
           <div className="space-y-1.5">
-            <label className="text-sm text-[#57534E]" htmlFor="voice-banned">
+            <label className="text-sm text-[#4A5560]" htmlFor="voice-banned">
               Words and phrases the AI must never use, one per line
             </label>
             <textarea
@@ -95,7 +95,7 @@ export function VoiceSettings() {
             <button type="button" className={buttonClass} disabled={busy} onClick={() => void save()}>
               {busy ? 'Saving...' : 'Save'}
             </button>
-            {message ? <span className="text-sm text-[#78716C]">{message}</span> : null}
+            {message ? <span className="text-sm text-[#6B7680]">{message}</span> : null}
           </div>
         </div>
       ) : null}

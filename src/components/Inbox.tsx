@@ -1087,8 +1087,8 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
   }
 
   return (
-    <main className="min-h-dvh bg-[#FAF7F2] text-[#1C1917] flex flex-col pb-24 md:pb-0">
-      <header className="border-b border-[#E7E2D8] px-6 py-5 md:px-10">
+    <main className="min-h-dvh bg-[#F5F1E8] text-[#1E2A32] flex flex-col pb-24 md:pb-0">
+      <header className="border-b border-[#E2DACA] px-6 py-5 md:px-10">
         <div className="mx-auto flex max-w-6xl items-baseline justify-between">
           <h1 className="font-[Georgia,serif] text-2xl font-normal tracking-tight">
             {activeTab === 'inbox' ? 'Inbox' : 'Archived'}
@@ -1096,17 +1096,17 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
           <button
             type="button"
             onClick={handleSignOutClick}
-            className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
+            className="text-sm text-[#4A5560] hover:text-[#1E2A32] underline underline-offset-4 cursor-pointer"
           >
             Sign out
           </button>
         </div>
-      <details className="mx-auto mt-3 max-w-6xl"><summary className="cursor-pointer text-sm text-[#57534E]">More</summary><div className="mt-3 space-y-3"><ExportBackup /><VoiceSettings /></div></details></header>
+      <details className="mx-auto mt-3 max-w-6xl"><summary className="cursor-pointer text-sm text-[#4A5560]">More</summary><div className="mt-3 space-y-3"><ExportBackup /><VoiceSettings /></div></details></header>
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col md:flex-row">
         {/* Left column: list */}
         <aside
-          className={`w-full border-[#E7E2D8] px-6 py-8 md:w-80 md:shrink-0 md:border-r md:px-8 ${
+          className={`w-full border-[#E2DACA] px-6 py-8 md:w-80 md:shrink-0 md:border-r md:px-8 ${
             selectedIdea ? 'hidden md:block' : 'block'
           }`}
         >
@@ -1114,22 +1114,22 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
             type="button"
             onClick={handleNewIdea}
             disabled={creating}
-            className="w-full bg-[#1C1917] px-4 py-2.5 text-sm tracking-wide text-[#FAF7F2] hover:bg-[#292524] disabled:opacity-50 transition-colors cursor-pointer"
+            className="w-full bg-[#1F4E5F] px-4 py-2.5 text-sm tracking-wide text-white hover:bg-[#173B49] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {creating ? 'Creating...' : 'New idea'}
           </button>
 
           <nav
             aria-label="Idea status"
-            className="mt-7 flex gap-6 border-b border-[#E7E2D8] pb-3 text-sm"
+            className="mt-7 flex gap-6 border-b border-[#E2DACA] pb-3 text-sm"
           >
             <button
               type="button"
               onClick={() => handleTabChange('inbox')}
               className={`cursor-pointer pb-1 transition-colors ${
                 activeTab === 'inbox'
-                  ? 'border-b border-[#1C1917] text-[#1C1917]'
-                  : 'text-[#78716C] hover:text-[#1C1917]'
+                  ? 'border-b border-[#1F4E5F] text-[#1E2A32]'
+                  : 'text-[#6B7680] hover:text-[#1E2A32]'
               }`}
             >
               Inbox
@@ -1139,8 +1139,8 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
               onClick={() => handleTabChange('archived')}
               className={`cursor-pointer pb-1 transition-colors ${
                 activeTab === 'archived'
-                  ? 'border-b border-[#1C1917] text-[#1C1917]'
-                  : 'text-[#78716C] hover:text-[#1C1917]'
+                  ? 'border-b border-[#1F4E5F] text-[#1E2A32]'
+                  : 'text-[#6B7680] hover:text-[#1E2A32]'
               }`}
             >
               Archived
@@ -1154,15 +1154,15 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
           )}
 
           {loading ? (
-            <p className="mt-8 text-sm text-[#78716C]">Loading...</p>
+            <p className="mt-8 text-sm text-[#6B7680]">Loading...</p>
           ) : visibleIdeas.length === 0 ? (
-            <p className="mt-8 text-sm leading-relaxed text-[#78716C]">
+            <p className="mt-8 text-sm leading-relaxed text-[#6B7680]">
               {activeTab === 'inbox'
                 ? 'No ideas in your inbox yet.'
                 : 'No archived ideas.'}
             </p>
           ) : (
-            <ul className="mt-4 divide-y divide-[#E7E2D8]">
+            <ul className="mt-4 divide-y divide-[#E2DACA]">
               {visibleIdeas.map((idea) => {
                 const isSelected = idea.id === selectedId
                 return (
@@ -1176,10 +1176,10 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                           : 'hover:bg-[#F5F1E9] -mx-3 px-3'
                       }`}
                     >
-                      <div className="font-[Georgia,serif] text-base leading-snug text-[#1C1917] truncate">
+                      <div className="font-[Georgia,serif] text-base leading-snug text-[#1E2A32] truncate">
                         {getIdeaTitle(idea.body)}
                       </div>
-                      <div className="mt-1 text-xs text-[#78716C]">
+                      <div className="mt-1 text-xs text-[#6B7680]">
                         {formatIdeaDate(idea.updated_at)}
                       </div>
                     </button>
@@ -1198,18 +1198,18 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
         >
           {!selectedIdea ? (
             <div className="flex flex-1 items-center justify-center py-20">
-              <p className="font-[Georgia,serif] text-lg text-[#78716C]">
+              <p className="font-[Georgia,serif] text-lg text-[#6B7680]">
                 Select an idea or start a new one.
               </p>
             </div>
           ) : (
             <div className="flex flex-1 flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E7E2D8] pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2DACA] pb-4">
                 <div className="flex items-center gap-5">
                   <button
                     type="button"
                     onClick={handleBackToList}
-                    className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer md:hidden"
+                    className="text-sm text-[#4A5560] hover:text-[#1E2A32] underline underline-offset-4 cursor-pointer md:hidden"
                   >
                     Back
                   </button>
@@ -1218,14 +1218,14 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                     className={`text-xs ${
                       saveState === 'error'
                         ? 'text-[#991B1B]'
-                        : 'text-[#78716C]'
+                        : 'text-[#6B7680]'
                     }`}
                   >
                     {saveStatusLabel}
                   </span>
                 </div>
 
-                <div className="sticky top-0 z-10 -mx-6 mb-6 flex border-b border-[#E7E2D8] bg-[#FAF7F2] px-6 md:-mx-14 md:px-14">
+                <div className="sticky top-0 z-10 -mx-6 mb-6 flex border-b border-[#E2DACA] bg-[#F5F1E8] px-6 md:-mx-14 md:px-14">
                 {(['write', 'posts', 'instagram', 'article'] as const).map((key) => (
                   <button
                     key={key}
@@ -1233,8 +1233,8 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                     onClick={() => setIdeaTab(key)}
                     className={`-mb-px flex-1 cursor-pointer border-b-2 px-2 py-3 text-base md:flex-none md:px-6 ${
                       ideaTab === key
-                        ? 'border-[#1C1917] text-[#1C1917]'
-                        : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+                        ? 'border-[#B8872B] text-[#1E2A32]'
+                        : 'border-transparent text-[#6B7680] hover:text-[#1E2A32]'
                     }`}
                   >
                     {{ write: 'Write', posts: 'Posts', instagram: 'Instagram', article: 'Article' }[key]}
@@ -1253,7 +1253,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       deleting ||
                       draftBody.trim().length === 0
                     }
-                    className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                    className="cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                   >
                     {editingMode === 'faithful' ? 'Editing...' : 'Faithful edit'}
                   </button>
@@ -1267,7 +1267,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       deleting ||
                       draftBody.trim().length === 0
                     }
-                    className="cursor-pointer border border-[#1C1917] bg-[#1C1917] px-4 py-2 text-[#FAF7F2] hover:opacity-90 disabled:opacity-50"
+                    className="cursor-pointer border border-[#1F4E5F] bg-[#1F4E5F] px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
                   >
                     {editingMode === 'polish' ? 'Editing...' : 'Polish'}
                   </button>
@@ -1277,7 +1277,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       type="button"
                       onClick={handleUndo}
                       disabled={editing || mutatingStatus || deleting}
-                      className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                      className="cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                     >
                       Undo
                     </button>
@@ -1288,7 +1288,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       type="button"
                       onClick={() => handleUpdateStatus('archived')}
                       disabled={mutatingStatus || deleting}
-                      className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                      className="cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                     >
                       Archive
                     </button>
@@ -1297,7 +1297,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       type="button"
                       onClick={() => handleUpdateStatus('inbox')}
                       disabled={mutatingStatus || deleting}
-                      className="cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                      className="cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                     >
                       Restore
                     </button>
@@ -1308,13 +1308,13 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                       type="button"
                       onClick={() => setConfirmingDelete(true)}
                       disabled={mutatingStatus || deleting}
-                      className="text-[#78716C] hover:text-[#991B1B] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
+                      className="text-[#6B7680] hover:text-[#991B1B] underline underline-offset-4 disabled:opacity-50 cursor-pointer"
                     >
                       Delete permanently
                     </button>
                   ) : (
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-[#57534E]">
+                      <span className="text-xs text-[#4A5560]">
                         Delete permanently?
                       </span>
                       <button
@@ -1329,7 +1329,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                         type="button"
                         onClick={() => setConfirmingDelete(false)}
                         disabled={deleting}
-                        className="text-xs cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                        className="text-xs cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                       >
                         Cancel
                       </button>
@@ -1345,7 +1345,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
               )}
 
               {editing && (
-                <p aria-live="polite" className="mt-4 text-xs text-[#78716C]">
+                <p aria-live="polite" className="mt-4 text-xs text-[#6B7680]">
                   Retrying automatically if the AI is busy...
                 </p>
               )}
@@ -1363,30 +1363,30 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 onChange={(e) => handleBodyChange(e.target.value)}
                 onBlur={handleEditorBlur}
                 placeholder="Write your idea..."
-                className="mt-6 w-full flex-1 min-h-[60vh] resize-none bg-transparent font-[Georgia,serif] text-lg leading-relaxed text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none"
+                className="mt-6 w-full flex-1 min-h-[60vh] resize-none bg-transparent font-[Georgia,serif] text-lg leading-relaxed text-[#1E2A32] placeholder:text-[#A8A29E] focus:outline-none"
               />
 
               {editResult && (
-                <div className="mt-8 border border-[#E7E2D8] bg-[#F5F1E9] p-5">
+                <div className="mt-8 border border-[#E2DACA] bg-[#F5F1E9] p-5">
                   {editResult.reading && (
-                    <p className="mb-4 text-sm text-[#57534E]">
+                    <p className="mb-4 text-sm text-[#4A5560]">
                       What I understood: {editResult.reading}
                     </p>
                   )}
                   <div className="grid gap-6 md:grid-cols-2">
                     <div>
-                      <div className="text-xs uppercase tracking-wider text-[#78716C]">
+                      <div className="text-xs uppercase tracking-wider text-[#6B7680]">
                         Original
                       </div>
-                      <p className="mt-2 whitespace-pre-wrap font-[Georgia,serif] text-base leading-relaxed text-[#57534E]">
+                      <p className="mt-2 whitespace-pre-wrap font-[Georgia,serif] text-base leading-relaxed text-[#4A5560]">
                         {editResult.original}
                       </p>
                     </div>
                     <div>
-                      <div className="text-xs uppercase tracking-wider text-[#78716C]">
+                      <div className="text-xs uppercase tracking-wider text-[#6B7680]">
                         Edited
                       </div>
-                      <p className="mt-2 whitespace-pre-wrap font-[Georgia,serif] text-base leading-relaxed text-[#1C1917]">
+                      <p className="mt-2 whitespace-pre-wrap font-[Georgia,serif] text-base leading-relaxed text-[#1E2A32]">
                         {editResult.edited}
                       </p>
                     </div>
@@ -1395,14 +1395,14 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                     <button
                       type="button"
                       onClick={handleUseEdit}
-                      className="bg-[#1C1917] px-4 py-2 text-sm tracking-wide text-[#FAF7F2] hover:bg-[#292524] transition-colors cursor-pointer"
+                      className="bg-[#1F4E5F] px-4 py-2 text-sm tracking-wide text-white hover:bg-[#173B49] transition-colors cursor-pointer"
                     >
                       Use edit
                     </button>
                     <button
                       type="button"
                       onClick={handleDiscardEdit}
-                      className="text-sm text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 cursor-pointer"
+                      className="text-sm text-[#4A5560] hover:text-[#1E2A32] underline underline-offset-4 cursor-pointer"
                     >
                       Discard
                     </button>
@@ -1413,7 +1413,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
               </div>
 
 <div className={ideaTab === 'posts' ? 'mt-6' : 'hidden'}>
-                <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
+                <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1E2A32]">
                   Create
                 </h2>
 
@@ -1432,11 +1432,11 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                     return (
                       <div
                         key={platform}
-                        className="flex flex-col border border-[#E7E2D8] bg-[#F5F1E9] p-5"
+                        className="flex flex-col border border-[#E2DACA] bg-[#F5F1E9] p-5"
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <div className="flex items-baseline gap-3">
-                            <h3 className="font-[Georgia,serif] text-base font-normal text-[#1C1917]">
+                            <h3 className="font-[Georgia,serif] text-base font-normal text-[#1E2A32]">
                               {title}
                             </h3>
                             {statusLabel && (
@@ -1445,7 +1445,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                                 className={`text-xs ${
                                   outputSaveState[platform] === 'error'
                                     ? 'text-[#991B1B]'
-                                    : 'text-[#78716C]'
+                                    : 'text-[#6B7680]'
                                 }`}
                               >
                                 {statusLabel}
@@ -1472,13 +1472,13 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                                 deleting ||
                                 draftBody.trim().length === 0
                               }
-                              className="text-sm cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                              className="text-sm cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                             >
                               {hasOutput ? 'Regenerate' : 'Generate'}
                             </button>
                           ) : (
                             <div className="flex items-center gap-3">
-                              <span className="text-xs text-[#57534E]">
+                              <span className="text-xs text-[#4A5560]">
                                 Overwrite existing?
                               </span>
                               <button
@@ -1498,7 +1498,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                                   }))
                                 }
                                 disabled={isGenerating}
-                                className="text-xs cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                                className="text-xs cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                               >
                                 Cancel
                               </button>
@@ -1507,7 +1507,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                         </div>
 
                         {isGenerating && (
-                          <p className="mt-2 text-xs text-[#78716C]">
+                          <p className="mt-2 text-xs text-[#6B7680]">
                             Retrying automatically if the AI is busy...
                           </p>
                         )}
@@ -1530,16 +1530,16 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                           onBlur={() => handleOutputBlur(platform)}
                           rows={8}
                           placeholder={`Your ${title} will appear here...`}
-                          className="mt-3 w-full flex-1 resize-y bg-transparent font-[Georgia,serif] text-base leading-relaxed text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none"
+                          className="mt-3 w-full flex-1 resize-y bg-transparent font-[Georgia,serif] text-base leading-relaxed text-[#1E2A32] placeholder:text-[#A8A29E] focus:outline-none"
                         />
 
-                        <div className="mt-3 flex items-center justify-between border-t border-[#E7E2D8] pt-3 text-xs text-[#78716C]">
+                        <div className="mt-3 flex items-center justify-between border-t border-[#E2DACA] pt-3 text-xs text-[#6B7680]">
                           <span>{body.length} characters</span>
                           <button
                             type="button"
                             onClick={() => void handleCopyOutput(platform)}
                             disabled={body.length === 0}
-                            className="text-sm cursor-pointer border border-[#E7E2D8] bg-[#FAF7F2] px-4 py-2 text-[#1C1917] hover:border-[#1C1917] disabled:opacity-50"
+                            className="text-sm cursor-pointer border border-[#E2DACA] bg-[#F5F1E8] px-4 py-2 text-[#1E2A32] hover:border-[#1F4E5F] disabled:opacity-50"
                           >
                             {isCopied ? 'Copied' : 'Copy'}
                           </button>
@@ -1551,10 +1551,10 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
               </div>
 
               <div className={ideaTab === 'instagram' ? 'mt-6' : 'hidden'}>
-                <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">
+                <h2 className="font-[Georgia,serif] text-lg font-normal text-[#1E2A32]">
                   Instagram
                 </h2>
-                <InstagramSection key={selectedIdea.id} ideaText={draftBody} pushedText={pushedText} /></div><div className={ideaTab === 'article' ? 'mt-6' : 'hidden'}><h2 className="font-[Georgia,serif] text-lg font-normal text-[#1C1917]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
+                <InstagramSection key={selectedIdea.id} ideaText={draftBody} pushedText={pushedText} /></div><div className={ideaTab === 'article' ? 'mt-6' : 'hidden'}><h2 className="font-[Georgia,serif] text-lg font-normal text-[#1E2A32]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
               </div>
             </div>
           )}
@@ -1565,7 +1565,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
           type="button"
           onClick={handleNewIdea}
           disabled={creating}
-          className="fixed right-5 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-20 cursor-pointer rounded-full bg-[#1C1917] px-6 py-4 text-base text-[#FAF7F2] shadow-lg disabled:opacity-50 md:hidden"
+          className="fixed right-5 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-20 cursor-pointer rounded-full bg-[#1F4E5F] px-6 py-4 text-base text-white shadow-lg disabled:opacity-50 md:hidden"
         >
           {creating ? 'Creating...' : 'New idea'}
         </button>
