@@ -1,5 +1,9 @@
 ﻿import {
   ARTICLE,
+  CAPTION,
+  CAROUSEL,
+  FACEBOOK_V2,
+  NOTES_V2,
   CORE_PRINCIPLES,
   MUSIC,
   FACEBOOK,
@@ -9,13 +13,15 @@
   POLISH,
 } from './editorial'
 
-type EditMode = 'faithful' | 'polish' | 'facebook' | 'notes' | 'article'
+type EditMode = 'faithful' | 'polish' | 'facebook' | 'notes' | 'article' | 'caption' | 'carousel'
 
 const TASK_PROMPTS: Record<EditMode, string> = {
   faithful: FAITHFUL_EDIT,
   polish: POLISH,
-  facebook: FACEBOOK,
-  notes: NOTES,
+  facebook: FACEBOOK_V2,
+  notes: NOTES_V2,
+  caption: CAPTION,
+  carousel: CAROUSEL,
   article: ARTICLE,
 }
 
@@ -356,7 +362,9 @@ async function handleEdit(request: Request, env: Env): Promise<Response> {
     rawMode !== 'polish' &&
     rawMode !== 'facebook' &&
     rawMode !== 'notes' &&
-    rawMode !== 'article'
+    rawMode !== 'article' &&
+    rawMode !== 'caption' &&
+    rawMode !== 'carousel'
   ) {
     return json({ error: 'invalid_request' }, 400)
   }
@@ -364,7 +372,14 @@ async function handleEdit(request: Request, env: Env): Promise<Response> {
 
   const taskPrompt = TASK_PROMPTS[mode]
   const systemPrompt = `${CORE_PRINCIPLES}\n\n${taskPrompt}`
-  const temperature = mode === 'polish' ? 0.7 : mode === 'article' ? 0.6 : 0.3
+  const temperature =
+    mode === 'polish' || mode === 'facebook' || mode === 'notes' || mode === 'caption'
+      ? 0.7
+      : mode === 'article'
+        ? 0.6
+        : mode === 'carousel'
+          ? 0.4
+          : 0.3
 
   const voiceNotes = mode === 'faithful' ? '' : await loadVoiceNotes(request, env)
   const llmResult = await callLLM(env, systemPrompt + voiceNotes, text, temperature)

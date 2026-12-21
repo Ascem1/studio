@@ -2,6 +2,7 @@
 import { supabase } from '../lib/supabase'
 import { InstagramSection } from './InstagramSection'
 import { ArticleSection } from './ArticleSection'
+import { PostsSection } from './PostsSection'
 import { ExportBackup } from './ExportBackup'
 import { VoiceSettings } from './VoiceSettings'
 
@@ -1219,7 +1220,9 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                   </span>
                 </div>
 
-                <div className="sticky top-0 z-10 -mx-6 mb-6 flex border-b border-[#2A3841] bg-[#0F171C] px-6 md:-mx-14 md:px-14">
+                </div>
+
+              <div className="sticky top-0 z-10 -mx-6 mb-6 flex border-b border-[#2A3841] bg-[#0F171C] px-6 md:-mx-14 md:px-14">
                 {(['write', 'posts', 'instagram', 'article'] as const).map((key) => (
                   <button
                     key={key}
@@ -1330,7 +1333,6 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                     </div>
                   )}
                 </div>
-              </div>
 
               {actionError && (
                 <p role="alert" className="mt-4 text-sm text-[#F28B82]">
@@ -1357,7 +1359,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 onChange={(e) => handleBodyChange(e.target.value)}
                 onBlur={handleEditorBlur}
                 placeholder="Write your idea..."
-                className="mt-6 w-full flex-1 min-h-[60vh] resize-none bg-transparent font-[Georgia,serif] text-lg leading-relaxed text-[#E9E4D8] placeholder:text-[#7F8C95] focus:outline-none"
+                className="mt-6 w-full flex-1 min-h-[60vh] resize-none bg-transparent p-4 border border-[#2A3841] focus:border-[#D4A24A] font-[Georgia,serif] text-lg leading-relaxed text-[#E9E4D8] placeholder:text-[#7F8C95] focus:outline-none"
               />
 
               {editResult && (
@@ -1406,7 +1408,7 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
 
               </div>
 
-<div className={ideaTab === 'posts' ? 'mt-6' : 'hidden'}>
+<div className={ideaTab === 'posts' ? 'mt-6' : 'hidden'}><PostsSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} /><div className="hidden">
                 <h2 className="font-[Georgia,serif] text-lg font-normal text-[#E9E4D8]">
                   Create
                 </h2>
@@ -1544,11 +1546,11 @@ export function Inbox({ userId, onSignOut }: InboxProps) {
                 </div>
               </div>
 
-              <div className={ideaTab === 'instagram' ? 'mt-6' : 'hidden'}>
+              </div><div className={ideaTab === 'instagram' ? 'mt-6' : 'hidden'}>
                 <h2 className="font-[Georgia,serif] text-lg font-normal text-[#E9E4D8]">
                   Instagram
                 </h2>
-                <InstagramSection key={selectedIdea.id} ideaText={draftBody} pushedText={pushedText} /></div><div className={ideaTab === 'article' ? 'mt-6' : 'hidden'}><h2 className="font-[Georgia,serif] text-lg font-normal text-[#E9E4D8]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
+                <InstagramSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} pushedText={pushedText} /></div><div className={ideaTab === 'article' ? 'mt-6' : 'hidden'}><h2 className="font-[Georgia,serif] text-lg font-normal text-[#E9E4D8]">Substack article</h2><ArticleSection key={selectedIdea.id} ideaId={selectedIdea.id} userId={userId} ideaText={draftBody} />
               </div>
             </div>
           )}
