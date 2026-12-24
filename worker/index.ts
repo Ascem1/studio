@@ -1,6 +1,7 @@
 ﻿import {
   ARTICLE,
   CAPTION,
+  CAPTION_SHORT,
   CAROUSEL,
   FACEBOOK_V2,
   NOTES_V2,
@@ -20,7 +21,7 @@ const TASK_PROMPTS: Record<EditMode, string> = {
   polish: POLISH,
   facebook: FACEBOOK_V2,
   notes: NOTES_V2,
-  caption: CAPTION,
+  caption: CAPTION_SHORT,
   carousel: CAROUSEL,
   article: ARTICLE,
 }
