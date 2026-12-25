@@ -4,6 +4,8 @@ import { InstagramEditor } from './InstagramEditor'
 import { MusicSuggestions } from './MusicSuggestions'
 import { OutputCard } from './OutputCard'
 import { CarouselMaker } from './CarouselMaker'
+import { StyleStudio } from './StyleStudio'
+import { MotionStudio } from './MotionStudio'
 
 interface InstagramSectionProps {
   ideaId: string
@@ -13,6 +15,7 @@ interface InstagramSectionProps {
 }
 
 type HashtagCount = 0 | 3 | 5
+type PostStyle = 'photo' | 'plate' | 'paper' | 'colour' | 'motion'
 
 const HASHTAG_CHOICES: Array<{ value: HashtagCount; label: string }> = [
   { value: 0, label: 'No hashtags' },
@@ -20,17 +23,29 @@ const HASHTAG_CHOICES: Array<{ value: HashtagCount; label: string }> = [
   { value: 5, label: '5 hashtags' },
 ]
 
+const STYLES: Array<{ key: PostStyle; label: string; hint: string }> = [
+  { key: 'photo', label: 'Photo', hint: 'Dark and cinematic: a black and white photo with your text over it.' },
+  { key: 'plate', label: 'Plate', hint: 'Editorial: the photo on top, a paper panel with your text below.' },
+  { key: 'paper', label: 'Paper', hint: 'Quiet: large type on warm paper. No photo needed. Also works as a Substack image.' },
+  { key: 'colour', label: 'Colour', hint: 'Bold: a full block of your accent colour with light type.' },
+  { key: 'motion', label: 'Motion', hint: 'A short video where the text appears line by line. Reels are what Instagram shows to people who do not follow you yet.' },
+]
+
 const blockClass = 'mt-10 border-t border-[#2A3841] pt-8'
 const headingClass = 'font-[Georgia,serif] text-lg font-normal text-[#E9E4D8]'
 
 export function InstagramSection({ ideaId, userId, ideaText, pushedText }: InstagramSectionProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoResult | null>(null)
+  const [style, setStyle] = useState<PostStyle>('photo')
   const [hashtags, setHashtags] = useState<HashtagCount>(3)
   const [withCredit, setWithCredit] = useState(true)
   const pickerRef = useRef<HTMLDivElement>(null)
 
   const credit =
     selectedPhoto && withCredit ? `Photo: ${selectedPhoto.photographerName} on Unsplash` : ''
+  const scrollToPicker = () =>
+    pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const activeStyle = STYLES.find((item) => item.key === style) ?? STYLES[0]
 
   return (
     <div>
@@ -42,15 +57,56 @@ export function InstagramSection({ ideaId, userId, ideaText, pushedText }: Insta
         />
       </div>
 
-      <div className="mt-10">
-        <InstagramEditor
-          ideaText={ideaText}
-          pushedText={pushedText}
-          selectedPhoto={selectedPhoto}
-          onChangePhoto={() =>
-            pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }
-        />
+      <div className={blockClass}>
+        <h3 className={headingClass}>Style</h3>
+        <p className="mt-1 max-w-prose text-sm text-[#8795A0]">
+          Rotate styles so your page stays varied but recognisable. They share the same type, accent
+          colour and margins.
+        </p>
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+          {STYLES.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setStyle(item.key)}
+              className={`shrink-0 cursor-pointer border px-4 py-2 text-sm ${
+                style === item.key
+                  ? 'border-[#D4A24A] text-[#E9E4D8]'
+                  : 'border-[#2A3841] text-[#8795A0]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 max-w-prose text-sm text-[#A9B4BB]">{activeStyle.hint}</p>
+
+        <div className="mt-6">
+          {style === 'photo' ? (
+            <InstagramEditor
+              ideaText={ideaText}
+              pushedText={pushedText}
+              selectedPhoto={selectedPhoto}
+              onChangePhoto={scrollToPicker}
+            />
+          ) : style === 'motion' ? (
+            <MotionStudio
+              ideaText={ideaText}
+              pushedText={pushedText}
+              selectedPhoto={selectedPhoto}
+              onChangePhoto={scrollToPicker}
+            />
+          ) : (
+            <StyleStudio
+              key={style}
+              styleKey={style}
+              ideaText={ideaText}
+              pushedText={pushedText}
+              selectedPhoto={selectedPhoto}
+              onChangePhoto={scrollToPicker}
+            />
+          )}
+        </div>
       </div>
 
       <div className={blockClass}>
