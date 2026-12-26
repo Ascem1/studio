@@ -4,13 +4,12 @@ import {
   applyGrayscaleContrast,
   blockHeight,
   clamp,
+  drawLines,
   drawTracked,
   fitText,
   loadStyleFonts,
   monoFont,
   parseWords,
-  serifFont,
-  LINE_HEIGHT,
   type FittedText,
 } from './renderStyles'
 
@@ -32,17 +31,11 @@ export interface MotionScene {
   fitted: FittedText
   photo: HTMLCanvasElement | null
   duration: number
-  lineStarts: number[]
 }
 
 const MARGIN = 96
 const PHOTO_OVERSCAN = 1.15
-const LEAD_IN = 0.3
-const HOLD = 2.8
-
-function easeInOut(value: number): number {
-  return value < 0.5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2
-}
+const READ_WORDS_PER_SECOND = 3.3
 
 function prerenderPhoto(image: HTMLImageElement, settings: MotionSettings): HTMLCanvasElement | null {
   if (image.naturalWidth <= 0 || image.naturalHeight <= 0) return null
@@ -78,22 +71,15 @@ export async function buildMotionScene(
   const words = parseWords(settings.text.trim())
   const fitted = fitText(measure, words, MOTION_WIDTH - MARGIN * 2, MOTION_HEIGHT * 0.5, settings.fontSize)
 
-  const visible = fitted.lines.filter((line) => !line.empty).length
-  const step = visible > 8 ? 0.6 : 0.8
-  const lineStarts: number[] = []
-  let count = 0
-  for (const line of fitted.lines) {
-    lineStarts.push(line.empty ? -1 : LEAD_IN + count * step)
-    if (!line.empty) count += 1
-  }
-  const duration = clamp(LEAD_IN + count * step + HOLD, 6, 16)
+  // The whole text is on screen from the first frame, so the length only needs to cover reading time.
+  const wordCount = words.filter((word) => word.text !== '\n').length
+  const duration = clamp(wordCount / READ_WORDS_PER_SECOND + 3, 6, 16)
 
   return {
     settings,
     fitted,
     photo: image ? prerenderPhoto(image, settings) : null,
     duration,
-    lineStarts,
   }
 }
 
@@ -110,11 +96,12 @@ export function drawMotionFrame(
   ctx.fillStyle = '#0B1116'
   ctx.fillRect(0, 0, W, H)
 
+  // Only the photo moves: a slow push in and back out, so the video loops without a jump.
   if (scene.photo) {
-    const zoom = 1 + 0.1 * easeInOut(progress)
+    const zoom = 1 + 0.1 * Math.sin(Math.PI * progress)
     const drawW = W * zoom
     const drawH = H * zoom
-    const dx = (W - drawW) / 2 - progress * 14
+    const dx = (W - drawW) / 2 - Math.sin(Math.PI * progress) * 14
     const dy = (H - drawH) / 2
     ctx.drawImage(scene.photo, 0, 0, scene.photo.width, scene.photo.height, dx, dy, drawW, drawH)
   }
@@ -125,44 +112,17 @@ export function drawMotionFrame(
   const total = blockHeight(fitted.lines, fitted.size)
   const topY = (H - total) / 2 + 90
 
-  // Accent bar that draws itself in at the start
-  const barProgress = clamp(t / 0.9, 0, 1)
   ctx.fillStyle = settings.accentColor
-  ctx.fillRect(MARGIN, topY - 56, 72 * easeInOut(barProgress), 6)
+  ctx.fillRect(MARGIN, topY - 56, 72, 6)
 
-  ctx.save()
-  ctx.textBaseline = 'top'
-  ctx.textAlign = 'left'
-  ctx.font = serifFont(fitted.size, false)
-  const space = ctx.measureText(' ').width
-  let y = topY
-  fitted.lines.forEach((line, index) => {
-    if (line.empty) {
-      y += fitted.size * LINE_HEIGHT * 0.55
-      return
-    }
-    const alpha = clamp((t - scene.lineStarts[index]) / 0.55, 0, 1)
-    if (alpha > 0) {
-      const lift = (1 - easeInOut(alpha)) * 22
-      let x = MARGIN
-      ctx.globalAlpha = alpha
-      for (const word of line.words) {
-        ctx.font = serifFont(fitted.size, word.accent)
-        ctx.fillStyle = word.accent ? settings.accentColor : LIGHT_TEXT
-        ctx.fillText(word.text, x, y + lift)
-        x += word.width + space
-      }
-    }
-    y += fitted.size * LINE_HEIGHT
-  })
-  ctx.restore()
+  drawLines(ctx, fitted.lines, fitted.size, MARGIN, topY, W - MARGIN * 2, 'left', LIGHT_TEXT, settings.accentColor)
 
   const wordmark = settings.wordmark.trim()
   if (wordmark.length > 0) {
     ctx.save()
     ctx.font = monoFont()
     ctx.fillStyle = LIGHT_TEXT
-    ctx.globalAlpha = 0.7 * clamp(t / 0.8, 0, 1)
+    ctx.globalAlpha = 0.7
     ctx.textBaseline = 'bottom'
     drawTracked(ctx, wordmark, MARGIN, H - 230, MONO_SPACING, 'left')
     ctx.restore()

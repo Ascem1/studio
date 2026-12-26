@@ -119,7 +119,7 @@ export function MotionStudio({ ideaText, pushedText, selectedPhoto, onChangePhot
     if (!ctx) return
     let frame = 0
     const startedAt = performance.now()
-    const loop = scene.duration + 0.8
+    const loop = scene.duration
     const tick = () => {
       drawMotionFrame(ctx, scene, ((performance.now() - startedAt) / 1000) % loop)
       frame = requestAnimationFrame(tick)
@@ -185,7 +185,7 @@ export function MotionStudio({ ideaText, pushedText, selectedPhoto, onChangePhot
   return (
     <div className="space-y-5">
       <p className="max-w-prose text-sm text-[#8795A0]">
-        A short vertical video, 9:16: your photo drifts slowly while the text appears line by line.
+        A short vertical video, 9:16: all of your text stays on screen while the photo drifts slowly behind it.
         Reels are the format Instagram uses to show posts to people who don't follow you yet. Add
         music from the Music section when you upload it.
       </p>
@@ -219,7 +219,7 @@ export function MotionStudio({ ideaText, pushedText, selectedPhoto, onChangePhot
         />
         <p className="text-xs text-[#8795A0]">
           Video length: {scene ? `${scene.duration.toFixed(1)} seconds` : '...'}. Shorter text
-          makes a shorter, punchier video.
+          makes a shorter video.
         </p>
       </div>
 
